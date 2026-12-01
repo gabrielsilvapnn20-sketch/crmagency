@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Central das Parceiras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money-and-people operations tool used daily
+   IDEA a talent-agency booking ledger: each partner a card, each story-day a ledger line
+   PICTURE the month goal bar and the "today" queue drawn large on the first screen
+   COLOUR white ground, ink, magenta lead, green profit, red loss, gold tier
+   TYPE Space Grotesk + Inter
+   LAYOUT laptop: tabs on top, KPI row, two columns of action lists; phone: stacked */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f0c12);--panel:light-dark(#faf7fb,#19141d);--line:light-dark(#e8e1ea,#2d2533);
+--ink:light-dark(#17121b,#f2edf4);--mut:light-dark(#6c6372,#a99fb0);
+--acc:light-dark(#c8105a,#ff4f93);--accs:light-dark(#fde7f0,#3a1426);
+--ok:light-dark(#0a8a52,#3ddc97);--oks:light-dark(#e3f6ec,#0f2c20);
+--bad:light-dark(#c92a2a,#ff6b6b);--bads:light-dark(#fdeaea,#341616);
+--gold:light-dark(#a87800,#f5c542);--golds:light-dark(#fbf1d6,#2f2610);
+--silver:light-dark(#5b6675,#c3cbd6);--silvers:light-dark(#edf0f4,#232a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.05;margin:0}
+h2{font-size:20px;margin:0 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{border-bottom:1px solid var(--line);padding-block:18px 0;position:sticky;top:0;background:var(--bg);z-index:5}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.mode{font-size:13px;color:var(--mut)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+nav a{padding:10px 14px;border-radius:10px 10px 0 0;color:var(--mut);text-decoration:none;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
+nav a.on{color:var(--ink);border-color:var(--acc)}
+main{padding-block:22px 60px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.two{grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi .l{font-size:13px;color:var(--mut)}
+.kpi .num{font-size:28px;font-weight:700;line-height:1.1;margin-top:4px;white-space:nowrap}
+.kpi .s{font-size:13px;color:var(--mut);margin-top:2px}
+.goal{grid-column:1/-1}
+.bar{height:16px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.bar>i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.row .who{font-weight:600}
+.row .meta{font-size:13px;color:var(--mut)}
+.empty{color:var(--mut);font-size:14px;padding:10px 0}
+button,.btn{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:8px 12px;cursor:pointer;min-height:38px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.sm,.btn.sm{padding:4px 9px;min-height:30px;font-size:13px}
+button.danger{color:var(--bad)}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
+textarea{min-height:180px;font-size:14px;line-height:1.5}
+label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+.form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));align-items:end}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600;background:var(--bg);cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip b{font-weight:700;margin-left:4px;opacity:.7}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.b-ouro{background:var(--golds);color:var(--gold)}.b-prata{background:var(--silvers);color:var(--silver)}
+.b-nova{background:var(--accs);color:var(--acc)}.b-risco{background:var(--bads);color:var(--bad)}.b-bloq{background:var(--ink);color:var(--bg)}
+.alert{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px}
+.a-stop{background:var(--bads);color:var(--bad)}.a-down{background:var(--golds);color:var(--gold)}.a-up{background:var(--oks);color:var(--ok)}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.ic{display:flex;flex-direction:column;gap:8px}
+.ic .h{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.ic .at{font-weight:700;font-family:"Space Grotesk",sans-serif;font-size:17px;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px}
+.stats div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.stats b{display:block;font-size:15px;font-family:"Space Grotesk",sans-serif;white-space:nowrap}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td input,td select{padding:5px 7px;font-size:14px;min-width:70px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rank{display:grid;grid-template-columns:minmax(90px,160px) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin-bottom:6px}
+.rank .tr{height:12px;background:var(--line);border-radius:99px;position:relative;overflow:hidden}
+.rank .tr i{position:absolute;top:0;bottom:0;left:0;border-radius:99px}
+.msg{display:grid;gap:10px}
+.msg pre{white-space:pre-wrap;font:14px/1.5 Inter,sans-serif;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;max-height:260px;overflow:auto}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:0;width:min(860px,96vw);max-height:92vh}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.db{padding:16px 18px;display:grid;gap:16px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{flex-direction:row;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:6px 12px;color:var(--ink);font-size:14px;cursor:pointer}
+.checks input{width:auto}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:20}
+.note{font-size:13px;color:var(--mut)}
+.manual p,.manual li{max-width:72ch}
+.manual table td,.manual table th{vertical-align:top}
+.sec{margin-top:24px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-size:12px;color:var(--mut)}.stack td input,.stack td select{max-width:60%}.kpi .num{font-size:24px}}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div class="top">
+    <div><h1 id="ttl">Central das Parceiras</h1><div class="mode" id="modo">Conectando…</div></div>
+    <div class="acts"><button class="pri" id="btnNova">+ Influenciadora</button><button id="btnPost">+ Divulgação</button></div>
+  </div>
+  <nav id="nav">
+    <a href="#hoje" data-t="hoje">Hoje</a>
+    <a href="#parceiras" data-t="parceiras">Influenciadoras</a>
+    <a href="#divulgacoes" data-t="divulgacoes">Divulgações</a>
+    <a href="#financeiro" data-t="financeiro">Financeiro</a>
+    <a href="#mensagens" data-t="mensagens">Mensagens</a>
+    <a href="#manual" data-t="manual">Manual</a>
+  </nav>
+</div></header>
+<main class="wrap" id="view"></main>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const brl=n=>(Math.round(n||0)).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const pct=n=>n==null||!isFinite(n)?'—':Math.round(n*100)+'%';
+const iso=d=>{d=new Date(d);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const hoje=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5);
+const br=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+const semana=s=>{const d=new Date(s+'T12:00:00');const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return iso(d)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sum=(a,f)=>a.reduce((t,x)=>t+(f(x)||0),0);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)};
+
+const STATUS=[['respondeu','Respondeu'],['negociando','Negociando'],['fechou','Fechou (onboarding)'],['ativa','Ativa'],['pausada','Pausada'],['bloqueada','Bloqueada']];
+const SNAME=Object.fromEntries(STATUS);
+const NIVEL={ouro:'Ouro',prata:'Prata',nova:'Nova',risco:'Prejuízo',bloq:'Bloqueada'};
+const CHECK=[['aceite','Termo aceito'],['grupo','Grupo criado'],['dados','Dados/Pix'],['link','Link criado'],['exemplos','Exemplos enviados'],['clube','Clube explicado']];
+const CATS_S=['Mimo','Bônus indicação','Ferramenta','Contador/impostos','Retirada (pró-labore)','Outros'];
+const CATS_E=['Saque do painel','Aporte','Outros'];
+
+let S={influ:{},posts:{},mov:{},cfg:{agencia:'Minha Agência',saldoInicial:0,meta:15000,margem:90,roiMin:30,parado:7,bonus:20},msgs:{}};
+let db=null,mode='wait',tab='hoje',filtro={st:'',nv:'',q:''},mes=hoje().slice(0,7),openId=null,dirty=false;
+
+/* ---------- dados ---------- */
+const LS='central-parceiras-v1';
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d)S={...S,...d,cfg:{...S.cfg,...d.cfg}}}catch(e){}}
+async function put(col,id,obj){S[col][id]=obj;sched();
+  if(mode==='db'){try{await db.collection(col).doc(id).set(obj)}catch(e){toast('Não salvou: '+(e.code||'erro'))}}else saveLocal()}
+async function del(col,id){delete S[col][id];sched();
+  if(mode==='db'){try{await db.collection(col).doc(id).delete()}catch(e){toast('Não apagou: '+(e.code||'erro'))}}else saveLocal()}
+async function putCfg(p){Object.assign(S.cfg,p);sched();
+  if(mode==='db'){try{await db.doc('cfg/main').set({...S.cfg})}catch(e){toast('Não salvou config')}}else saveLocal()}
+async function putMsgs(){if(mode==='db'){try{await db.doc('cfg/msgs').set({...S.msgs})}catch(e){toast('Não salvou mensagem')}}else saveLocal();sched()}
+
+async function boot(){
+  render();
+  let c=null;try{c=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){c=null}
+  if(!c){mode='local';loadLocal();$('#modo').textContent='Dados salvos neste navegador · faça backup no Financeiro';render();return}
+  db=c;mode='db';
+  const t=setTimeout(()=>{$('#modo').textContent='Os dados estão demorando a carregar… verifique a internet.'},10000);
+  const ok=()=>{clearTimeout(t);$('#modo').textContent='Salvo na nuvem · abre no PC e no celular'};
+  ['influ','posts','mov'].forEach(k=>db.collection(k).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]={...d.data()});S[k]=o;if(!s.metadata.fromCache)ok();sched()},e=>{clearTimeout(t);$('#modo').textContent='Erro ao carregar dados ('+e.code+')'}));
+  db.doc('cfg/main').onSnapshot(s=>{if(s.exists)S.cfg={...S.cfg,...s.data()};sched()},()=>{});
+  db.doc('cfg/msgs').onSnapshot(s=>{S.msgs=s.exists?{...s.data()}:{};sched()},()=>{});
+}
+
+/* render só quando ninguém está digitando */
+function editing(){const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox'}
+function sched(){if(editing()){dirty=true;return}requestAnimationFrame(render)}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!editing()){dirty=false;render()}},0));
+
+/* ---------- cálculos ---------- */
+const M=()=>num(S.cfg.margem)/100;
+const postsOf=id=>Object.entries(S.posts).filter(([,p])=>p.influ===id).map(([k,p])=>({...p,id:k})).sort((a,b)=>a.data<b.data?-1:1);
+const lucroDia=p=>p.fat==null||p.fat===''?null:num(p.fat)*M()-num(p.valor);
+function st(id){
+  const i=S.influ[id]||{};const ps=postsOf(id);
+  const mimos=sum(Object.values(S.mov).filter(m=>m.influ===id&&m.tipo==='saida'),m=>num(m.valor));
+  const cache=sum(ps,p=>num(p.valor)),custo=cache+mimos;
+  const fatP=sum(ps,p=>num(p.fat)),cadP=sum(ps,p=>num(p.cad));
+  const fat=Math.max(fatP,num(i.fatTotal)),cad=Math.max(cadP,num(i.cadTotal));
+  const lucro=fat*M()-custo,roi=custo?lucro/custo:null,cpa=cad?custo/cad:null,cauda=Math.max(0,fat-fatP);
+  const lanc=ps.filter(p=>lucroDia(p)!=null);
+  const avg=lanc.length?sum(lanc,p=>num(p.fat))/lanc.length:0;
+  const teto=avg?avg*M()/(1+num(S.cfg.roiMin)/100):null;
+  const wk={};lanc.forEach(p=>{const w=semana(p.data);wk[w]=(wk[w]||0)+lucroDia(p)});
+  const rodLucro=Object.values(wk).filter(v=>v>0).length;
+  const last=ps.length?ps[ps.length-1].data:null;
+  // tendência da rodada atual (posts lançados nos últimos 7 dias do último post)
+  let tend=null;const rec=last?lanc.filter(p=>diff(last,p.data)<=6):[];
+  if(rec.length>=2){const a=num(rec[0].fat),b=num(rec[rec.length-1].fat),l=lucroDia(rec[rec.length-1]);
+    tend=l<=0?'stop':b<a*0.6?'down':b>=a?'up':null}
+  else if(rec.length===1&&lucroDia(rec[0])<=0)tend='stop';
+  let nivel='nova';
+  if(i.status==='bloqueada')nivel='bloq';
+  else if(rodLucro>=3&&roi!=null&&roi>=.5)nivel='ouro';
+  else if(lanc.length&&lucro>0)nivel='prata';
+  else if(lanc.length>=2&&lucro<0)nivel='risco';
+  return{ps,custo,cache,mimos,fat,fatP,cad,lucro,roi,cpa,cauda,avg,teto,rodLucro,last,tend,nivel,dias:lanc.length}
+}
+function caixa(){
+  const mv=Object.values(S.mov);
+  return num(S.cfg.saldoInicial)+sum(mv.filter(m=>m.tipo==='entrada'),m=>num(m.valor))-sum(mv.filter(m=>m.tipo==='saida'),m=>num(m.valor))
+   -sum(Object.values(S.posts),p=>num(p.valor)*num(p.pago)/100)
+}
+function doMes(m){
+  const ps=Object.values(S.posts).filter(p=>(p.data||'').startsWith(m));
+  const mv=Object.values(S.mov).filter(x=>(x.data||'').startsWith(m));
+  const fat=sum(ps,p=>num(p.fat)),cache=sum(ps,p=>num(p.valor));
+  const mimos=sum(mv.filter(x=>x.tipo==='saida'&&(x.cat==='Mimo'||x.cat==='Bônus indicação')),x=>num(x.valor));
+  const fixos=sum(mv.filter(x=>x.tipo==='saida'&&x.cat!=='Mimo'&&x.cat!=='Bônus indicação'&&x.cat!=='Retirada (pró-labore)'),x=>num(x.valor));
+  const lucro=fat*M()-cache-mimos-fixos,cad=sum(ps,p=>num(p.cad));
+  return{ps,fat,cache,mimos,fixos,lucro,cad,dias:ps.length,roas:cache?fat/cache:null}
+}
+function roasGeral(){const ps=Object.values(S.posts).filter(p=>lucroDia(p)!=null);const c=sum(ps,p=>num(p.valor));return c?sum(ps,p=>num(p.fat))/c:null}
+const badge=n=>`<span class="badge b-${n}">${NIVEL[n]}</span>`;
+const tendTag=t=>t==='stop'?'<span class="alert a-stop">Não renovar</span>':t==='down'?'<span class="alert a-down">Retorno caindo</span>':t==='up'?'<span class="alert a-up">Subindo</span>':'';
+const nomeDe=id=>{const i=S.influ[id];return i?(i.arroba||i.nome||'sem nome'):'(removida)'};
+const wa=w=>{const d=String(w||'').replace(/\D/g,'');return d?'https://wa.me/'+(d.length<=11?'55'+d:d):null};
+
+/* ---------- mensagens ---------- */
+const TPL=[
+['boas','Boas-vindas (logo após fechar)',`Oi, {nome}! 💜 Que bom ter você com a gente na {agencia}!
+
+Vou te explicar rapidinho como funciona:
+1️⃣ Você posta stories divulgando nos dias combinados
+2️⃣ Usa sempre o SEU link (ele é só seu, é por ele que eu acompanho seus resultados)
+3️⃣ Me manda o print dos stories no mesmo dia
+4️⃣ O pagamento é no Pix: 50% antes de começar e 50% depois do print
+
+Já já te mando o termo com tudo certinho e uns vídeos de exemplo pra você se inspirar. Qualquer dúvida, me chama aqui! 😊`],
+['dados','Pedido de dados',`{nome}, pra deixar seu cadastro certinho me manda por favor:
+
+• Nome completo
+• Seu @ do Instagram
+• Chave Pix (e nome do titular)
+• Print das estatísticas dos seus stories (quantas pessoas viram nos últimos dias)
+• Seu nicho (moda, fitness, mãe, humor…)
+
+É rapidinho e assim eu já consigo te chamar pras próximas campanhas 💜`],
+['aceite','Termo de aceite',`📋 *TERMO DE PARCERIA – {agencia}*
+
+Influenciadora: {nome} ({arroba})
+Divulgação: stories no Instagram
+Dias: {dias}
+Valor: {valor} por dia
+Pagamento: 50% antes de começar e 50% depois de receber o print
+Seu link: {link}
+
+✅ *O combinado:*
+• Postar nos dias combinados, usando o link acima
+• Mandar o print dos stories no mesmo dia
+• Colocar #publi nos stories
+• Se a divulgação não for feita, o valor adiantado é devolvido
+
+Se estiver tudo certo, responde *ACEITO* aqui 👍`],
+['briefing','Briefing do dia',`Bom dia, {nome}! ☀️ Hoje é dia de story!
+
+📌 O que postar:
+• 2 a 3 stories falando com você mesma na câmera (fala, não só repost!)
+• Conta que você tá jogando / conhecendo o jogo e mostra a tela
+• Coloca o link no adesivo de link: {link}
+• Não esquece do #publi
+
+🎥 Os vídeos de exemplo estão aqui no grupo, se inspira neles mas fala do seu jeito 😉
+Assim que postar, me manda o print!`],
+['print','Cobrança de print',`Oi, {nome}! Tudo bem? 😊
+Ainda não recebi o print dos stories de hoje. Consegue me mandar quando puder? Assim eu já libero o restante do pagamento 💜`],
+['pago','Pagamento enviado',`{nome}, pagamento enviado no Pix! ✅
+Valor: {valor}
+Obrigado pela parceria, você mandou bem 💜`],
+['recorrencia','Proposta de nova rodada',`Oi, {nome}! 💜
+Seus stories trouxeram um resultado muito bom pra gente 🔥
+Quero fazer mais uma rodada com você: {dias} dias, {valor} por dia, no mesmo esquema de sempre.
+Bora? Me confirma que eu já te mando o termo!`],
+['clube','Explicando o Clube (níveis)',`{nome}, agora você faz parte do *Clube de Parceiras {agencia}* 💜
+
+Funciona assim, bem simples:
+
+🥉 *Nova* – quando você entra. Fazemos os primeiros dias de teste juntas.
+🥈 *Prata* – quando seus stories trazem bom resultado. Você passa a ser chamada pras rodadas.
+🥇 *Ouro* – quem sempre entrega certinho e traz resultado. Recebe *100% adiantado*, é chamada *primeiro* em toda campanha e ganha *mimos* 🎁
+
+Como subir de nível:
+✔️ Postar nos dias combinados
+✔️ Mandar o print direitinho
+✔️ Divulgar com vontade (falar na câmera, mostrar, não só repostar)
+
+Eu acompanho tudo pelo seu link, então quanto mais gente entra por ele, mais rápido você sobe 😉`],
+['indicacao','Convite de indicação',`{nome}, tenho uma novidade pra você! 🎁
+
+Conhece alguma amiga que também é influenciadora?
+Se você me indicar e ela fechar com a gente e fizer a divulgação, você ganha *R$ {bonus}* por cada indicada 💸
+
+É só me mandar o @ dela aqui, ou pedir pra ela me chamar falando que foi você que indicou 💜`],
+['subiu','Subiu de nível',`PARABÉNS, {nome}! 🎉
+Você subiu para o nível *{nivel}* no Clube de Parceiras {agencia}!
+Seus resultados foram incríveis e isso merece reconhecimento 💜
+Continua assim que tem mais coisa boa vindo por aí 🎁`],
+['mimo','Agradecimento + mimo',`{nome}, passando pra te agradecer de verdade 💜
+Seus stories foram dos melhores do mês e eu separei um mimo pra você 🎁
+Obrigado por fazer parte da {agencia}!`]];
+function fill(t,id,extra={}){
+  const i=S.influ[id]||{},s=id?st(id):{};
+  const v={nome:(i.nome||'').split(' ')[0]||'tudo bem',arroba:i.arroba||'@',link:i.link||'(seu link)',valor:brl(num(i.valorDia)),dias:extra.dias||'2',
+   agencia:S.cfg.agencia||'',bonus:S.cfg.bonus||20,nivel:id?NIVEL[s.nivel]:'Ouro',pix:i.pix||''};
+  return t.replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?v[k]:m)
+}
+const tplText=k=>S.msgs[k]||TPL.find(x=>x[0]===k)[2];
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Mensagem copiada ✓')}catch(e){toast('Não consegui copiar: selecione o texto')}}
+
+/* ---------- telas ---------- */
+const V={};
+V.hoje=()=>{
+  const d=hoje(),m=doMes(d.slice(0,7)),meta=num(S.cfg.meta)||1,p=Math.min(1,m.fat/meta);
+  const ultimoDia=new Date(+d.slice(0,4),+d.slice(5,7),0).getDate(),resta=Math.max(1,ultimoDia-+d.slice(8,10)+1);
+  const roas=roasGeral()||2.5,falta=Math.max(0,meta-m.fat),inv=falta/roas;
+  const vm=(()=>{const a=Object.values(S.influ).map(i=>num(i.valorDia)).filter(Boolean);return a.length?sum(a,x=>x)/a.length:100})();
+  const all=Object.keys(S.influ).map(id=>({id,i:S.influ[id],s:st(id)}));
+  const posts=Object.entries(S.posts).map(([k,p])=>({...p,id:k}));
+  const hojeP=posts.filter(p=>p.data===d);
+  const lancar=posts.filter(p=>p.data<d&&(p.fat===''||p.fat==null)).sort((a,b)=>a.data<b.data?-1:1);
+  const semPrint=posts.filter(p=>p.data<=d&&!p.print).sort((a,b)=>a.data<b.data?-1:1);
+  const falta50=posts.filter(p=>p.print&&num(p.pago)<100);
+  const chamar=all.filter(x=>(x.s.nivel==='ouro'||x.s.nivel==='prata')&&x.s.last&&diff(d,x.s.last)>=num(S.cfg.parado)&&x.i.status!=='bloqueada').sort((a,b)=>b.s.lucro-a.s.lucro);
+  const alertas=all.filter(x=>x.s.tend==='stop'||x.s.tend==='down');
+  const onb=all.filter(x=>x.i.status==='fechou');
+  const neg=all.filter(x=>x.i.status==='negociando'||x.i.status==='respondeu');
+  const rowP=(p,extra)=>`<div class="row"><div><div class="who">${esc(nomeDe(p.influ))}</div><div class="meta">${br(p.data)} · ${brl(num(p.valor))} · pago ${num(p.pago)}%</div></div><div class="acts">${extra}</div></div>`;
+  const rowI=(x,extra,meta)=>`<div class="row"><div><div class="who">${esc(x.i.arroba||x.i.nome)} ${badge(x.s.nivel)}</div><div class="meta">${meta}</div></div><div class="acts">${extra}<button class="sm" data-open="${esc(x.id)}">Abrir</button></div></div>`;
+  const box=(t,arr,f,vazio,nota='')=>`<div class="card"><h3>${t} <span class="note">${arr.length||''}</span></h3>${nota?`<p class="note" style="margin:-4px 0 10px">${nota}</p>`:''}<div class="list">${arr.length?arr.map(f).join(''):`<div class="empty">${vazio}</div>`}</div></div>`;
+  return `<div class="grid kpis">
+   <div class="card kpi goal"><div class="l">Meta de ${['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+d.slice(5,7)-1]} · faturamento dos links</div>
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline"><div class="num" style="font-size:clamp(30px,5vw,44px)">${brl(m.fat)} <span class="note" style="font-size:16px">de ${brl(meta)}</span></div><div class="num" style="font-size:22px">${Math.round(p*100)}%</div></div>
+    <div class="bar"><i style="width:${p*100}%"></i></div>
+    <div class="s">${falta>0?`Faltam ${brl(falta)} em ${resta} dias. Com seu retorno médio de ${roas.toFixed(1).replace('.',',')}×${roasGeral()?'':' (estimado)'}, precisa investir uns <b>${brl(inv)}</b> em cachês ≈ <b>${Math.ceil(inv/vm)}</b> dias de influenciadora (~${Math.ceil(inv/vm/resta)} por dia).`:'Meta batida! 🎉'}</div></div></div>
+   <div class="grid kpis" style="margin-top:14px"><div class="card kpi"><div class="l">Lucro real do mês</div><div class="num ${m.lucro>=0?'pos':'neg'}">${brl(m.lucro)}</div><div class="s">já descontando cachês, mimos e custos</div></div>
+   <div class="card kpi"><div class="l">Caixa atual</div><div class="num">${brl(caixa())}</div><div class="s">dinheiro disponível</div></div>
+   <div class="card kpi"><div class="l">Cadastros no mês</div><div class="num">${m.cad}</div><div class="s">${m.cad?brl(m.cache/m.cad)+' por cadastro':'lance nos resultados'}</div></div>
+   <div class="card kpi"><div class="l">Parceiras</div><div class="num">${all.filter(x=>x.i.status==='ativa').length}<span class="note" style="font-size:15px"> ativas</span></div><div class="s">${all.filter(x=>x.s.nivel==='ouro').length} Ouro · ${all.filter(x=>x.s.nivel==='prata').length} Prata</div></div>
+  </div>
+  <div class="grid two sec">
+   ${box('Postando hoje',hojeP,p=>rowP(p,p.print?'<span class="alert a-up">Print ok</span>':`<button class="sm" data-print="${esc(p.id)}">Recebi o print</button><button class="sm" data-copy="print" data-i="${esc(p.influ)}">Cobrar</button>`),'Ninguém postando hoje. Veja "Chamar de novo" ao lado.')}
+   ${box('Chamar de novo',chamar,x=>rowI(x,`<button class="sm" data-copy="recorrencia" data-i="${esc(x.id)}">Copiar proposta</button>`,`lucro ${brl(x.s.lucro)} · parada há ${diff(d,x.s.last)} dias`),'Ninguém lucrativo parado. 👍',`Deram lucro e estão sem postar há ${S.cfg.parado}+ dias.`)}
+   ${box('Lançar resultado',lancar,p=>rowP(p,`<button class="sm" data-goto="divulgacoes">Lançar</button>`),'Tudo lançado.','Divulgações passadas sem faturamento lançado. Olhe no painel.')}
+   ${box('Alertas de retorno',alertas,x=>rowI(x,tendTag(x.s.tend),`último dia ${br(x.s.last)} · ROI ${pct(x.s.roi)}`),'Nenhum alerta.','Retorno caindo ou último dia no prejuízo: não renove o próximo dia.')}
+   ${box('Sem print',semPrint.filter(p=>p.data<d),p=>rowP(p,`<button class="sm" data-print="${esc(p.id)}">Recebi</button><button class="sm" data-copy="print" data-i="${esc(p.influ)}">Cobrar</button>`),'Todos os prints recebidos.')}
+   ${box('Pagar 2ª parcela',falta50,p=>rowP(p,`<button class="sm" data-pagar="${esc(p.id)}">Paguei 100%</button>`),'Nada pendente.','Print recebido, falta pagar o resto.')}
+   ${box('Onboarding pendente',onb,x=>rowI(x,'',CHECK.filter(([k])=>!(x.i.check||{})[k]).map(c=>c[1]).join(' · ')||'tudo feito, mude para Ativa'),'Ninguém em onboarding.')}
+   ${box('Em conversa',neg,x=>rowI(x,'',SNAME[x.i.status]+(x.i.criado?' · desde '+br(x.i.criado):'')),'Ninguém em negociação.')}
+  </div>`
+};
+V.parceiras=()=>{
+  const all=Object.keys(S.influ).map(id=>({id,i:S.influ[id],s:st(id)}));
+  const cnt=k=>all.filter(x=>x.i.status===k).length,cntN=k=>all.filter(x=>x.s.nivel===k).length;
+  const fech=all.filter(x=>!['respondeu','negociando'].includes(x.i.status)).length;
+  const q=filtro.q.toLowerCase();
+  const lst=all.filter(x=>(!filtro.st||x.i.status===filtro.st)&&(!filtro.nv||x.s.nivel===filtro.nv)&&(!q||[x.i.arroba,x.i.nome,x.i.nicho].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>b.s.lucro-a.s.lucro||String(a.i.arroba).localeCompare(String(b.i.arroba)));
+  return `<div class="card" style="margin-bottom:16px"><h3>Respondeu no Direct? Cole o @ e aperte Enter</h3>
+   <form id="quick" class="form"><label>@ do Instagram<input id="q_at" placeholder="@fulana" autocomplete="off"></label><label>Perfil de origem<input id="q_or" placeholder="ex.: perfil 2" value="${esc(S.cfg.ultimaOrigem||'')}"></label><button class="pri">Adicionar</button></form>
+   <p class="note" style="margin:8px 0 0">Não anote todas que você aborda, só quem responde. Taxa de fechamento: <b>${all.length?Math.round(fech/all.length*100):0}%</b> (${fech} de ${all.length}).</p></div>
+  <div class="chips"><span class="chip ${!filtro.st?'on':''}" data-st="">Todas<b>${all.length}</b></span>${STATUS.map(([k,n])=>`<span class="chip ${filtro.st===k?'on':''}" data-st="${k}">${n}<b>${cnt(k)}</b></span>`).join('')}</div>
+  <div class="chips"><span class="chip ${!filtro.nv?'on':''}" data-nv="">Todos os níveis</span>${Object.keys(NIVEL).map(k=>`<span class="chip ${filtro.nv===k?'on':''}" data-nv="${k}">${NIVEL[k]}<b>${cntN(k)}</b></span>`).join('')}
+   <input id="busca" placeholder="Buscar @, nome, nicho" value="${esc(filtro.q)}" style="max-width:260px;padding:5px 10px"></div>
+  ${lst.length?`<div class="cards">${lst.map(({id,i,s})=>`<div class="card ic"><div class="h"><div><div class="at">${esc(i.arroba||i.nome||'sem @')}</div><div class="note">${esc(i.nome||'')}${i.nicho?' · '+esc(i.nicho):''}${i.seguidores?' · '+esc(i.seguidores)+' seg.':''}</div></div>${badge(s.nivel)}</div>
+    <div class="stats"><div>Lucro<b class="${s.lucro>=0?'pos':'neg'}">${brl(s.lucro)}</b></div><div>ROI<b>${pct(s.roi)}</b></div><div>Por cadastro<b>${s.cpa?brl(s.cpa):'—'}</b></div></div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${tendTag(s.tend)}<span class="note">${s.last?'último post '+br(s.last):'nunca postou'} · ${s.dias} dias</span></div>
+    <div class="acts"><select data-status="${esc(id)}" style="width:auto;padding:5px 8px;font-size:14px">${STATUS.map(([k,n])=>`<option value="${k}" ${i.status===k?'selected':''}>${n}</option>`).join('')}</select>
+     <button class="sm" data-open="${esc(id)}">Abrir ficha</button>${wa(i.whats)?`<a class="btn sm" href="${wa(i.whats)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div>`).join('')}</div>`
+   :`<div class="card empty">Nenhuma influenciadora aqui ainda. Comece colando o @ de quem respondeu, ou clique em <b>+ Influenciadora</b>. Dica: junte primeiro todas que já trabalharam com você (estão no seu WhatsApp).</div>`}`
+};
+V.divulgacoes=()=>{
+  const ids=Object.keys(S.influ).sort((a,b)=>nomeDe(a).localeCompare(nomeDe(b)));
+  const ps=Object.entries(S.posts).map(([k,p])=>({...p,id:k})).filter(p=>(p.data||'').startsWith(mes)).sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:nomeDe(a.influ).localeCompare(nomeDe(b.influ)));
+  const m=doMes(mes);
+  return `<div class="card" style="margin-bottom:16px"><h3>Nova rodada de stories</h3>
+   <form id="fpost" class="form">
+    <label>Influenciadora<select id="p_i" required><option value="">Escolha…</option>${ids.map(id=>`<option value="${esc(id)}">${esc(nomeDe(id))}</option>`).join('')}</select></label>
+    <label>Primeiro dia<input type="date" id="p_d" value="${hoje()}" required></label>
+    <label>Quantos dias<input type="number" id="p_n" value="2" min="1" max="7"></label>
+    <label>Valor por dia (R$)<input type="number" id="p_v" min="0" step="1" placeholder="100"></label>
+    <label>Já pagou<select id="p_pg"><option value="50">50% (sinal)</option><option value="0">Nada</option><option value="100">100%</option></select></label>
+    <button class="pri">Criar dias</button></form>
+   <p class="note" style="margin:8px 0 0">Cria uma linha por dia. Depois, a cada dia, lance o faturamento e os cadastros que o painel mostra pro link dela naquele dia.</p></div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h2 style="margin:0">Divulgações</h2><input type="month" id="mes" value="${mes}" style="width:auto">
+   <span class="note">${m.dias} dias · cachês ${brl(m.cache)} · faturamento ${brl(m.fat)} · lucro ${brl(m.fat*M()-m.cache)}</span></div>
+  ${ps.length?`<div class="scroll"><table class="stack"><thead><tr><th>Dia</th><th>Influenciadora</th><th>Valor</th><th>Pago</th><th>Faturamento</th><th>Cadastros</th><th>Print</th><th>Lucro do dia</th><th></th></tr></thead><tbody>
+   ${ps.map(p=>{const l=lucroDia(p);return `<tr><td data-l="Dia"><input type="date" data-pf="data" data-id="${esc(p.id)}" value="${esc(p.data)}" style="min-width:130px"></td>
+    <td data-l="Influenciadora"><button class="sm" data-open="${esc(p.influ)}">${esc(nomeDe(p.influ))}</button></td>
+    <td data-l="Valor"><input type="number" data-pf="valor" data-id="${esc(p.id)}" value="${esc(p.valor)}"></td>
+    <td data-l="Pago"><select data-pf="pago" data-id="${esc(p.id)}">${[0,50,100].map(v=>`<option value="${v}" ${num(p.pago)===v?'selected':''}>${v}%</option>`).join('')}</select></td>
+    <td data-l="Faturamento"><input type="number" data-pf="fat" data-id="${esc(p.id)}" value="${esc(p.fat??'')}" placeholder="R$"></td>
+    <td data-l="Cadastros"><input type="number" data-pf="cad" data-id="${esc(p.id)}" value="${esc(p.cad??'')}" placeholder="0"></td>
+    <td data-l="Print"><input type="checkbox" data-pf="print" data-id="${esc(p.id)}" ${p.print?'checked':''} style="width:20px;height:20px"></td>
+    <td data-l="Lucro do dia" class="n ${l==null?'':l>=0?'pos':'neg'}">${l==null?'—':brl(l)}</td>
+    <td><button class="sm danger" data-delpost="${esc(p.id)}" title="Apagar">Apagar</button></td></tr>`}).join('')}
+  </tbody></table></div>`:`<div class="card empty">Nenhuma divulgação neste mês.</div>`}
+  <p class="note">Lucro do dia = faturamento × margem (${S.cfg.margem}%) − valor pago. O que o link continua faturando depois dos dias, lance como "Faturamento total do link" na ficha dela.</p>`
+};
+V.financeiro=()=>{
+  const m=doMes(mes),c=S.cfg;
+  const all=Object.keys(S.influ).map(id=>({id,s:st(id)})).filter(x=>x.s.custo>0).sort((a,b)=>b.s.lucro-a.s.lucro);
+  const mx=Math.max(1,...all.map(x=>Math.abs(x.s.lucro)));
+  const mv=Object.entries(S.mov).map(([k,x])=>({...x,id:k})).filter(x=>(x.data||'').startsWith(mes)).sort((a,b)=>a.data<b.data?1:-1);
+  const ids=Object.keys(S.influ).sort((a,b)=>nomeDe(a).localeCompare(nomeDe(b)));
+  return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Financeiro</h2><input type="month" id="mes" value="${mes}" style="width:auto"></div>
+  <div class="grid kpis">
+   <div class="card kpi"><div class="l">Caixa atual</div><div class="num">${brl(caixa())}</div><div class="s">saldo inicial + entradas − saídas − cachês pagos</div></div>
+   <div class="card kpi"><div class="l">Faturamento dos links</div><div class="num">${brl(m.fat)}</div><div class="s">${m.roas?'retorno '+m.roas.toFixed(1).replace('.',',')+'× o cachê':'—'}</div></div>
+   <div class="card kpi"><div class="l">Gasto com influenciadoras</div><div class="num">${brl(m.cache+m.mimos)}</div><div class="s">${brl(m.cache)} cachês · ${brl(m.mimos)} mimos/bônus</div></div>
+   <div class="card kpi"><div class="l">Custos da empresa</div><div class="num">${brl(m.fixos)}</div><div class="s">ferramentas, contador, outros</div></div>
+   <div class="card kpi"><div class="l">Lucro real</div><div class="num ${m.lucro>=0?'pos':'neg'}">${brl(m.lucro)}</div><div class="s">faturamento × ${c.margem}% − tudo</div></div>
+  </div>
+  <div class="grid two sec">
+   <div class="card"><h3>Ranking por lucro (todas as rodadas)</h3>${all.length?all.slice(0,15).map(x=>`<div class="rank"><button class="sm" data-open="${esc(x.id)}" style="justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nomeDe(x.id))}</button><div class="tr"><i style="width:${Math.abs(x.s.lucro)/mx*100}%;background:var(${x.s.lucro>=0?'--ok':'--bad'})"></i></div><span class="num ${x.s.lucro>=0?'pos':'neg'}" style="white-space:nowrap">${brl(x.s.lucro)}</span></div>`).join('')+'<p class="note">Use este ranking pra decidir mimos e quem chamar primeiro.</p>':'<div class="empty">Aparece quando houver divulgações lançadas.</div>'}</div>
+   <div class="card"><h3>Lançar entrada ou saída</h3>
+    <form id="fmov" class="form"><label>Tipo<select id="m_t"><option value="saida">Saída</option><option value="entrada">Entrada</option></select></label>
+     <label>Categoria<select id="m_c">${CATS_S.map(x=>`<option>${x}</option>`).join('')}</select></label>
+     <label>Valor (R$)<input type="number" id="m_v" min="0" required></label><label>Data<input type="date" id="m_d" value="${hoje()}"></label>
+     <label>Influenciadora (se for mimo)<select id="m_i"><option value="">—</option>${ids.map(id=>`<option value="${esc(id)}">${esc(nomeDe(id))}</option>`).join('')}</select></label>
+     <label>Descrição<input id="m_ds" placeholder="ex.: Claude, presente…"></label><button class="pri">Lançar</button></form>
+    <p class="note">Cachês não precisam ser lançados aqui: saem do caixa automaticamente pelo "Pago" de cada divulgação.</p>
+    ${mv.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Valor</th><th></th></tr></thead><tbody>${mv.map(x=>`<tr><td data-l="Data">${br(x.data)}</td><td data-l="Categoria">${esc(x.cat)}</td><td data-l="Descrição">${esc(x.desc||'')}${x.influ?' · '+esc(nomeDe(x.influ)):''}</td><td data-l="Valor" class="n ${x.tipo==='entrada'?'pos':'neg'}">${x.tipo==='entrada'?'+':'−'}${brl(num(x.valor))}</td><td><button class="sm danger" data-delmov="${esc(x.id)}">Apagar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum lançamento neste mês.</div>'}
+   </div>
+  </div>
+  <div class="card sec"><h3>Configurações</h3>
+   <form id="fcfg" class="form">
+    <label>Nome da agência<input id="c_ag" value="${esc(c.agencia)}"></label>
+    <label>Saldo inicial do caixa (R$)<input type="number" id="c_si" value="${esc(c.saldoInicial)}"></label>
+    <label>Meta mensal de faturamento<input type="number" id="c_me" value="${esc(c.meta)}"></label>
+    <label>Sua margem (% que fica com você)<input type="number" id="c_mg" value="${esc(c.margem)}"></label>
+    <label>Lucro mínimo exigido (% sobre o cachê)<input type="number" id="c_rm" value="${esc(c.roiMin)}"></label>
+    <label>Dias parada pra "chamar de novo"<input type="number" id="c_pa" value="${esc(c.parado)}"></label>
+    <label>Bônus por indicação (R$)<input type="number" id="c_bo" value="${esc(c.bonus)}"></label>
+    <button class="pri">Salvar</button></form></div>
+  <div class="card sec"><h3>Backup</h3><p class="note">Baixe um arquivo com tudo de vez em quando. Se algo der errado, você restaura daqui.</p>
+   <div class="acts"><button id="bkp">Baixar backup</button><label class="btn" style="flex-direction:row;color:var(--ink)">Restaurar backup<input type="file" id="rst" accept=".json" hidden></label></div></div>`
+};
+V.mensagens=()=>{
+  const ids=Object.keys(S.influ).sort((a,b)=>nomeDe(a).localeCompare(nomeDe(b)));
+  const sel=V.mensagens.sel||'';
+  return `<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px"><h2 style="margin:0">Mensagens prontas</h2>
+   <label style="min-width:220px">Preencher para<select id="msel"><option value="">(sem influenciadora)</option>${ids.map(id=>`<option value="${esc(id)}" ${sel===id?'selected':''}>${esc(nomeDe(id))}</option>`).join('')}</select></label></div>
+  <p class="note" style="margin-top:-6px">Escolha a influenciadora e os campos (nome, valor, link, nível) já entram preenchidos. Você pode editar o texto de cada modelo.</p>
+  <div class="grid two">${TPL.map(([k,t])=>`<div class="card msg"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${t}</h3><div class="acts"><button class="sm" data-edit="${k}">Editar</button><button class="sm pri" data-copy="${k}" data-i="${esc(sel)}">Copiar</button></div></div>
+   ${V.mensagens.ed===k?`<textarea id="ta_${k}">${esc(tplText(k))}</textarea><div class="acts"><button class="sm pri" data-save="${k}">Salvar texto</button>${S.msgs[k]?`<button class="sm" data-reset="${k}">Voltar ao original</button>`:''}</div>`:`<pre>${esc(fill(tplText(k),sel))}</pre>`}</div>`).join('')}</div>`
+};
+V.manual=()=>`<div class="manual grid two">
+ <div class="card"><h2>O Clube de Parceiras (níveis)</h2>
+  <p>O sistema calcula o nível sozinho a partir dos resultados do link. Pra influenciadora, explique com a mensagem <b>"Explicando o Clube"</b>: ela entende o que fazer pra subir, sem números.</p>
+  <div class="scroll"><table><thead><tr><th>Nível</th><th>Regra no sistema</th><th>Benefício</th></tr></thead><tbody>
+  <tr><td>${badge('ouro')}</td><td>Lucro em 3+ semanas diferentes e ROI total ≥ 50%</td><td>100% adiantado, chamada primeiro, mimo</td></tr>
+  <tr><td>${badge('prata')}</td><td>Lucro total positivo</td><td>50/50, entra nas rodadas</td></tr>
+  <tr><td>${badge('nova')}</td><td>Ainda sem resultado lançado</td><td>50/50, teste de 1–2 dias</td></tr>
+  <tr><td>${badge('risco')}</td><td>2+ dias lançados e lucro total negativo</td><td>Só volta com valor menor</td></tr>
+  <tr><td>${badge('bloq')}</td><td>Você marca como Bloqueada (calote)</td><td>Não volta</td></tr></tbody></table></div>
+  <h3 class="sec">Programa de indicação</h3><p>Ouro e Prata indicam amigas. Ganham o bônus só quando a indicada <b>fecha e posta</b>. Registre "Indicada por" na ficha e lance o bônus no Financeiro como "Bônus indicação" ligado a quem indicou.</p></div>
+ <div class="card"><h2>Rotina da operação</h2>
+  <h3>Todo dia (15 min)</h3><ol><li>Abrir <b>Hoje</b></li><li>Mandar o briefing pra quem posta hoje</li><li>Cobrar prints e marcar os recebidos</li><li>Lançar faturamento e cadastros de ontem (painel → Divulgações)</li><li>Pagar a 2ª parcela de quem mandou print</li></ol>
+  <h3>Toda segunda</h3><ol><li>Ver <b>Chamar de novo</b> e mandar proposta de nova rodada</li><li>Olhar os alertas: quem está caindo não renova</li><li>Postar prova social na Comunidade do WhatsApp</li><li>Atualizar o "faturamento total do link" das ativas (a cauda)</li></ol>
+  <h3>Fim do mês</h3><ol><li>Fechar o Financeiro e conferir o caixa com o banco</li><li>Mimo pro top 3 do ranking</li><li>Mensagem "Subiu de nível" pra quem subiu</li><li>Baixar o backup</li></ol></div>
+ <div class="card"><h2>Do Direct até a primeira postagem</h2><ol>
+  <li>Respondeu no Direct → cola o @ em Influenciadoras</li><li>Negociou → muda para Negociando</li><li>Fechou → pede o WhatsApp, muda para <b>Fechou</b>, cria o grupo</li>
+  <li>No grupo: Boas-vindas → Pedido de dados → Clube → Termo de aceite</li><li>Respondeu ACEITO → paga 50% → manda briefing + exemplos</li><li>Primeira rodada lançada → muda para <b>Ativa</b></li></ol>
+  <p class="note">Regra de ouro: assim que fecha, a conversa sai do Instagram. Se o perfil cair, a rede continua sua.</p></div>
+ <div class="card"><h2>Os números, em português claro</h2><ul>
+  <li><b>Faturamento</b>: o que o link dela mostrou no painel.</li><li><b>Lucro real</b>: faturamento × sua margem − tudo que você gastou com ela (cachê + mimos).</li>
+  <li><b>ROI</b>: lucro ÷ gasto. 100% = cada R$1 voltou R$1 de lucro.</li><li><b>Por cadastro</b>: quanto custou cada jogador novo. Bom pra comparar influenciadoras grandes e pequenas.</li>
+  <li><b>Teto de cachê</b>: o máximo que vale pagar por dia pra ela, com base na média dela e no lucro mínimo que você exige.</li>
+  <li><b>Cauda</b>: o que o link faturou depois dos dias de story (gente que salvou o link). Mostra quem vale mais do que parece.</li></ul></div>
+</div>`;
+
+/* ---------- ficha ---------- */
+function ficha(id){
+  openId=id;const i=S.influ[id]||{},s=st(id),ck=i.check||{};
+  const f=(k,l,t='text',ph='')=>`<label>${l}<input data-f="${k}" type="${t}" value="${esc(i[k]??'')}" placeholder="${ph}"></label>`;
+  $('#dlg').innerHTML=`<div class="dh"><div><h2 style="margin:0">${esc(i.arroba||i.nome||'Nova influenciadora')} ${badge(s.nivel)}</h2><div class="note">${SNAME[i.status]||''}${i.origem?' · veio do '+esc(i.origem):''}</div></div><div class="acts">${wa(i.whats)?`<a class="btn sm" href="${wa(i.whats)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="sm" id="fechar">Fechar</button></div></div>
+  <div class="db">
+   <div class="grid kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))">
+    <div class="card kpi"><div class="l">Lucro real</div><div class="num ${s.lucro>=0?'pos':'neg'}">${brl(s.lucro)}</div><div class="s">ROI ${pct(s.roi)}</div></div>
+    <div class="card kpi"><div class="l">Faturou</div><div class="num">${brl(s.fat)}</div><div class="s">${s.cauda?'+'+brl(s.cauda)+' de cauda':'nos dias de story'}</div></div>
+    <div class="card kpi"><div class="l">Gastou com ela</div><div class="num">${brl(s.custo)}</div><div class="s">${s.mimos?brl(s.mimos)+' em mimos':s.dias+' dias'}</div></div>
+    <div class="card kpi"><div class="l">Cadastros</div><div class="num">${s.cad}</div><div class="s">${s.cpa?brl(s.cpa)+' cada':'—'}</div></div>
+    <div class="card kpi"><div class="l">Teto de cachê/dia</div><div class="num">${s.teto?brl(s.teto):'—'}</div><div class="s">${s.teto?'acima disso não compensa':'precisa de 1 dia lançado'}</div></div>
+   </div>
+   ${s.tend?`<div>${tendTag(s.tend)} <span class="note">${s.tend==='stop'?'O último dia não pagou o cachê. Não renove agora; tente de novo semana que vem ou com valor menor.':s.tend==='down'?'O faturamento caiu mais de 40% desde o 1º dia da rodada. Encerre esta rodada.':'Retorno subindo na rodada.'}</span></div>`:''}
+   <div><h3>Onboarding</h3><div class="checks">${CHECK.map(([k,l])=>`<label><input type="checkbox" data-ck="${k}" ${ck[k]?'checked':''}>${l}</label>`).join('')}</div></div>
+   <div class="form">
+    ${f('arroba','@ Instagram','text','@fulana')}${f('nome','Nome')}${f('whats','WhatsApp','tel','11999999999')}${f('pix','Chave Pix')}
+    ${f('nicho','Nicho')}${f('seguidores','Seguidores','text','8 mil')}${f('valorDia','Valor por dia (R$)','number')}${f('link','Link próprio')}
+    ${f('origem','Perfil de origem')}${f('indicadaPor','Indicada por (@)')}${f('fatTotal','Faturamento total do link (painel)','number')}${f('cadTotal','Cadastros totais do link','number')}
+    <label>Status<select data-f="status">${STATUS.map(([k,n])=>`<option value="${k}" ${i.status===k?'selected':''}>${n}</option>`).join('')}</select></label>
+   </div>
+   <label>Anotações<textarea data-f="notas" style="min-height:80px" placeholder="horário que posta melhor, como fala, problemas…">${esc(i.notas||'')}</textarea></label>
+   <div><h3>Mensagens rápidas</h3><div class="acts">${[['boas','Boas-vindas'],['dados','Pedir dados'],['clube','Clube'],['aceite','Termo'],['briefing','Briefing'],['print','Cobrar print'],['pago','Pago'],['recorrencia','Nova rodada'],['indicacao','Indicação'],['subiu','Subiu de nível']].map(([k,l])=>`<button class="sm" data-copy="${k}" data-i="${esc(id)}">${l}</button>`).join('')}</div></div>
+   <div><h3>Histórico</h3>${s.ps.length?`<div class="scroll"><table><thead><tr><th>Dia</th><th>Valor</th><th>Faturou</th><th>Cad.</th><th>Lucro</th></tr></thead><tbody>${s.ps.slice().reverse().map(p=>{const l=lucroDia(p);return `<tr><td>${br(p.data)}</td><td class="n">${brl(num(p.valor))}</td><td class="n">${p.fat===''||p.fat==null?'—':brl(num(p.fat))}</td><td class="n">${p.cad??'—'}</td><td class="n ${l==null?'':l>=0?'pos':'neg'}">${l==null?'—':brl(l)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Ainda não postou.</div>'}</div>
+   <div class="acts" style="justify-content:space-between"><span class="note">Tudo salva sozinho ao sair do campo.</span><button class="sm danger" id="delI">${S._conf===id?'Clique de novo para apagar':'Apagar influenciadora'}</button></div>
+  </div>`;
+  if(!$('#dlg').open)$('#dlg').showModal();
+}
+
+/* ---------- render ---------- */
+function render(){
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===tab));
+  $('#view').innerHTML=V[tab]();
+  if(openId&&$('#dlg').open){if(S.influ[openId])ficha(openId);else $('#dlg').close()}
+}
+function route(){const h=location.hash.slice(1);tab=V[h]?h:'hoje';render();scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+async function novaInflu(dados){const id=uid();await put('influ',id,{status:'respondeu',criado:hoje(),check:{},...dados});return id}
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button,[data-st],[data-nv]');if(!t)return;const d=t.dataset;
+  if(t.id==='btnNova'){const id=await novaInflu({status:'fechou'});ficha(id);return}
+  if(t.id==='btnPost'){location.hash='divulgacoes';setTimeout(()=>$('#p_i')?.focus(),50);return}
+  if(t.id==='fechar'){openId=null;S._conf=null;$('#dlg').close();render();return}
+  if(t.id==='delI'){if(S._conf!==openId){S._conf=openId;ficha(openId);return}const id=openId;openId=null;S._conf=null;$('#dlg').close();
+    for(const p of postsOf(id))await del('posts',p.id);await del('influ',id);toast('Apagada');return}
+  if(t.id==='bkp'){const data=JSON.stringify({influ:S.influ,posts:S.posts,mov:S.mov,cfg:S.cfg,msgs:S.msgs},null,1);
+    const fn='backup-parceiras-'+hoje()+'.json';
+    try{const dl=window.claude?.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:fn,data});return}}catch(x){}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Backup baixado');return}
+  if(d.open){ficha(d.open);return}
+  if(d.st!==undefined&&t.classList.contains('chip')){filtro.st=d.st;render();return}
+  if(d.nv!==undefined&&t.classList.contains('chip')){filtro.nv=d.nv;render();return}
+  if(d.goto){location.hash=d.goto;return}
+  if(d.copy){copy(fill(tplText(d.copy),d.i||''));return}
+  if(d.print){const p=S.posts[d.print];await put('posts',d.print,{...p,print:true});return}
+  if(d.pagar){const p=S.posts[d.pagar];await put('posts',d.pagar,{...p,pago:100});return}
+  if(d.delpost){if(t.dataset.c!=='1'){t.dataset.c='1';t.textContent='Confirmar';return}await del('posts',d.delpost);return}
+  if(d.delmov){if(t.dataset.c!=='1'){t.dataset.c='1';t.textContent='Confirmar';return}await del('mov',d.delmov);return}
+  if(d.edit){V.mensagens.ed=V.mensagens.ed===d.edit?null:d.edit;render();return}
+  if(d.save){S.msgs[d.save]=$('#ta_'+d.save).value;V.mensagens.ed=null;await putMsgs();toast('Texto salvo');return}
+  if(d.reset){delete S.msgs[d.reset];V.mensagens.ed=null;await putMsgs();return}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target,d=t.dataset;
+  if(d.status){await put('influ',d.status,{...S.influ[d.status],status:t.value});return}
+  if(d.pf){const p={...S.posts[d.id]};let v=t.type==='checkbox'?t.checked:t.value;
+    if(['valor','pago'].includes(d.pf))v=num(v);if(['fat','cad'].includes(d.pf))v=v===''?'':num(v);p[d.pf]=v;await put('posts',d.id,p);return}
+  if(d.f&&openId){const i={...S.influ[openId]};let v=t.value;if(d.f==='arroba'&&v&&!v.startsWith('@'))v='@'+v.trim();i[d.f]=v;await put('influ',openId,i);return}
+  if(d.ck&&openId){const i={...S.influ[openId]};i.check={...(i.check||{}),[d.ck]:t.checked};await put('influ',openId,i);return}
+  if(t.id==='mes'){mes=t.value||hoje().slice(0,7);render();return}
+  if(t.id==='msel'){V.mensagens.sel=t.value;render();return}
+  if(t.id==='m_t'){$('#m_c').innerHTML=(t.value==='saida'?CATS_S:CATS_E).map(x=>`<option>${x}</option>`).join('');return}
+  if(t.id==='rst'&&t.files[0]){try{const o=JSON.parse(await t.files[0].text());
+    for(const k of ['influ','posts','mov'])for(const [id,v] of Object.entries(o[k]||{}))await put(k,id,v);
+    if(o.cfg)await putCfg(o.cfg);if(o.msgs){S.msgs=o.msgs;await putMsgs()}toast('Backup restaurado')}catch(x){toast('Arquivo inválido')}}
+});
+document.addEventListener('input',e=>{if(e.target.id==='busca'){filtro.q=e.target.value;clearTimeout(sched.b);sched.b=setTimeout(()=>{const pos=e.target.selectionStart;dirty=false;render();const b=$('#busca');b.focus();b.setSelectionRange(pos,pos)},250)}});
+document.addEventListener('submit',async e=>{
+  e.preventDefault();const f=e.target;document.activeElement?.blur?.();
+  if(f.id==='quick'){let at=$('#q_at').value.trim();if(!at)return;if(!at.startsWith('@'))at='@'+at;const or=$('#q_or').value.trim();
+    if(Object.values(S.influ).some(i=>(i.arroba||'').toLowerCase()===at.toLowerCase())){toast(at+' já está cadastrada');return}
+    $('#q_at').value='';S.cfg.ultimaOrigem=or;await novaInflu({arroba:at,origem:or});toast(at+' adicionada');dirty=false;render();$('#q_at').focus();return}
+  if(f.id==='fpost'){const id=$('#p_i').value;if(!id)return;const d0=$('#p_d').value,n=Math.max(1,Math.min(7,num($('#p_n').value)||1));
+    const v=num($('#p_v').value)||num(S.influ[id].valorDia),pg=num($('#p_pg').value);
+    for(let k=0;k<n;k++)await put('posts',uid(),{influ:id,data:addDays(d0,k),valor:v,pago:pg,fat:'',cad:'',print:false});
+    const i=S.influ[id];if(!i.valorDia||i.status!=='ativa')await put('influ',id,{...i,valorDia:i.valorDia||v,status:i.status==='bloqueada'?i.status:'ativa'});
+    toast(n+' dia(s) criados');return}
+  if(f.id==='fmov'){const tp=$('#m_t').value;await put('mov',uid(),{tipo:tp,cat:$('#m_c').value,valor:num($('#m_v').value),data:$('#m_d').value||hoje(),influ:$('#m_i').value,desc:$('#m_ds').value});toast('Lançado');return}
+  if(f.id==='fcfg'){await putCfg({agencia:$('#c_ag').value,saldoInicial:num($('#c_si').value),meta:num($('#c_me').value),margem:num($('#c_mg').value)||90,roiMin:num($('#c_rm').value),parado:num($('#c_pa').value)||7,bonus:num($('#c_bo').value)||20});toast('Configurações salvas');return}
+});
+$('#dlg').addEventListener('close',()=>{openId=null;S._conf=null});
+
+route();boot();
+}
+</script>
+
+</body>
+</html>
