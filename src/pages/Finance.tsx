@@ -1,0 +1,124 @@
+import clsx from 'clsx'
+import { Plus, Receipt, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useUI } from '../components/Layout'
+import { Avatar, Button, Card, CardHeader, Empty, Input, PageHeader } from '../components/ui'
+import { brl, monthLabel, shortDate, todayISO } from '../lib/format'
+import { cashBalance, monthSummary } from '../lib/metrics'
+import { useAllStats, useStore } from '../lib/store'
+
+function Line({ label, value, strong, sub, neg }: { label: string; value: number; strong?: boolean; sub?: boolean; neg?: boolean }) {
+  return (
+    <div className={clsx('flex items-center justify-between gap-4 py-2', strong && 'border-t border-line mt-1 pt-3', sub && 'pl-4')}>
+      <span className={clsx('text-[14px]', strong ? 'font-semibold' : 'text-muted')}>{label}</span>
+      <span className={clsx('num text-[14px]', strong && 'font-semibold text-[15px]', strong && (value >= 0 ? 'text-money' : 'text-danger'))}>{(neg && value) || (strong && value < 0) ? '−' : ''}{brl(Math.abs(value))}</span>
+    </div>
+  )
+}
+
+export default function Finance() {
+  const { posts, movements, settings, influencers, deleteMovement } = useStore()
+  const stats = useAllStats()
+  const ui = useUI()
+  const today = todayISO()
+  const [ym, setYm] = useState(today.slice(0, 7))
+  const [confirm, setConfirm] = useState<string | null>(null)
+  const ps = Object.values(posts)
+  const mv = Object.values(movements)
+  const m = monthSummary(ym, ps, mv, settings)
+  const cash = cashBalance(ps, mv, settings)
+  const days = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()
+  const flow = Array.from({ length: days }, (_, k) => {
+    const d = `${ym}-${String(k + 1).padStart(2, '0')}`
+    return { d: k + 1, saldo: d <= today ? cashBalance(ps, mv, settings, d) : null }
+  })
+  const ranking = Object.values(influencers).map((i) => ({ i, s: stats[i.id] })).filter((x) => x.s.invested > 0).sort((a, b) => b.s.profit - a.s.profit)
+  const maxAbs = Math.max(1, ...ranking.map((x) => Math.abs(x.s.profit)))
+  const list = mv.filter((x) => x.date.startsWith(ym)).sort((a, b) => (a.date < b.date ? 1 : -1))
+  const cashDrop = ps.filter((p) => p.date.startsWith(ym)).reduce((t, p) => t + (p.amount * p.paidPct) / 100, 0)
+
+  return (
+    <div className="rise">
+      <PageHeader
+        title="Financeiro"
+        sub="Separe o dinheiro da empresa do seu: retiradas entram como pró-labore."
+        actions={<><Input type="month" value={ym} onChange={(e) => setYm(e.target.value || today.slice(0, 7))} className="w-auto" /><Button variant="primary" onClick={() => ui.open('movement')}><Plus size={16} />Lançamento</Button></>}
+      />
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <Card>
+          <CardHeader title="Resultado do mês" sub={monthLabel(ym)} />
+          <div className="px-5 pb-5">
+            <Line label="Faturamento dos links" value={m.revenue} />
+            <Line label={`Custo do produto (${100 - settings.margin}%)`} value={m.productCost} sub neg />
+            <Line label="Cachês das parceiras" value={m.fees} sub neg />
+            <Line label="Mimos e bônus de indicação" value={m.extras} sub neg />
+            <Line label="Custos da empresa" value={m.fixed} sub neg />
+            <Line label="Lucro da empresa" value={m.profit} strong />
+            <Line label="Retiradas (pró-labore)" value={m.withdrawals} sub neg />
+            <Line label="Fica na empresa" value={m.profit - m.withdrawals} strong />
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader title="Caixa" sub="Saldo dia a dia: entradas − saídas − cachês pagos" right={<div className="text-right"><div className={clsx('num text-2xl font-semibold tracking-tight', cash < 0 && 'text-danger')}>{brl(cash)}</div><div className="text-[12px] text-muted">hoje</div></div>} />
+          <div className="h-[230px] px-2 pb-3">
+            <ResponsiveContainer>
+              <AreaChart data={flow} margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
+                <defs><linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgb(var(--money))" stopOpacity={0.3} /><stop offset="1" stopColor="rgb(var(--money))" stopOpacity={0} /></linearGradient></defs>
+                <CartesianGrid vertical={false} stroke="rgb(var(--line))" />
+                <XAxis dataKey="d" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'rgb(var(--faint))' }} interval={4} />
+                <YAxis tickLine={false} axisLine={false} width={50} tick={{ fontSize: 11, fill: 'rgb(var(--faint))' }} tickFormatter={(v) => (Math.abs(v) >= 1000 ? `${v / 1000}k` : v)} />
+                <Tooltip contentStyle={{ background: 'rgb(var(--surface))', border: '1px solid rgb(var(--line))', borderRadius: 10, fontSize: 12 }} labelFormatter={(d) => `Dia ${d}`} formatter={(v: number) => [brl(v), 'Saldo']} />
+                <Area dataKey="saldo" type="monotone" stroke="rgb(var(--money))" strokeWidth={2} fill="url(#gc)" connectNulls={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="px-5 pb-4 text-[12.5px] text-muted">Cachês pagos neste mês: <span className="num">{brl(cashDrop)}</span>. Lance as entradas quando o dinheiro cair na conta (saque do painel).</p>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <Card>
+          <CardHeader title="Lucro por parceira" sub="Todas as rodadas · base para mimos e prioridade" />
+          {ranking.length ? (
+            <ul className="px-5 pb-5 grid gap-2.5">
+              {ranking.slice(0, 12).map(({ i, s }) => (
+                <li key={i.id}>
+                  <Link to={'/parceiras/' + i.id} className="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)_auto] items-center gap-3 group">
+                    <span className="flex items-center gap-2 min-w-0"><Avatar name={i.handle} size={22} /><span className="truncate text-[13.5px] group-hover:underline">{i.handle}</span></span>
+                    <span className="h-2 rounded-full bg-raised overflow-hidden"><span className={clsx('block h-full rounded-full', s.profit >= 0 ? 'bg-money' : 'bg-danger')} style={{ width: `${(Math.abs(s.profit) / maxAbs) * 100}%` }} /></span>
+                    <span className={clsx('num text-[13.5px] font-semibold w-20 text-right', s.profit >= 0 ? 'text-money' : 'text-danger')}>{brl(s.profit)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : <Empty title="Sem rodadas lançadas" />}
+        </Card>
+
+        <Card>
+          <CardHeader title="Lançamentos" sub="Mimos, bônus, ferramentas, contador, retiradas e entradas" right={<Button size="sm" onClick={() => ui.open('movement')}><Plus size={14} />Novo</Button>} />
+          {list.length ? (
+            <ul className="divide-y divide-line border-t border-line">
+              {list.map((x) => (
+                <li key={x.id} className="flex items-center gap-3 px-5 py-2.5">
+                  <span className="w-14 text-[12.5px] text-muted">{shortDate(x.date)}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14px] font-medium truncate">{x.category}{x.influencerId && influencers[x.influencerId] ? ` · ${influencers[x.influencerId].handle}` : ''}</div>
+                    {x.description && <div className="text-[12.5px] text-muted truncate">{x.description}</div>}
+                  </div>
+                  <span className={clsx('num text-[14px] font-semibold', x.type === 'in' ? 'text-money' : 'text-fg')}>{x.type === 'in' ? '+' : '−'}{brl(x.amount)}</span>
+                  {confirm === x.id
+                    ? <Button size="sm" variant="danger" autoFocus onBlur={() => setConfirm(null)} onClick={() => deleteMovement(x.id)}>Apagar?</Button>
+                    : <button onClick={() => setConfirm(x.id)} className="p-1.5 rounded-md text-faint hover:text-danger hover:bg-danger/10" aria-label="Apagar"><Trash2 size={15} /></button>}
+                </li>
+              ))}
+            </ul>
+          ) : <Empty icon={<Receipt size={20} />} title="Nenhum lançamento neste mês" text="Os cachês já saem do caixa sozinhos pelas rodadas. Aqui entram os outros gastos e as entradas." />}
+        </Card>
+      </div>
+    </div>
+  )
+}

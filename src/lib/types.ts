@@ -1,0 +1,82 @@
+export type Status = 'respondeu' | 'negociando' | 'onboarding' | 'ativa' | 'pausada' | 'bloqueada'
+
+export const STATUSES: { id: Status; label: string; hint: string }[] = [
+  { id: 'respondeu', label: 'Respondeu', hint: 'Respondeu no Direct' },
+  { id: 'negociando', label: 'Negociando', hint: 'Conversando valores' },
+  { id: 'onboarding', label: 'Onboarding', hint: 'Fechou, entrando no WhatsApp' },
+  { id: 'ativa', label: 'Ativa', hint: 'Já divulgou com você' },
+  { id: 'pausada', label: 'Pausada', hint: 'Sem rodada no momento' },
+  { id: 'bloqueada', label: 'Bloqueada', hint: 'Calote ou prejuízo' },
+]
+
+export const CHECKLIST = [
+  { id: 'whatsapp', label: 'Grupo no WhatsApp criado' },
+  { id: 'dados', label: 'Dados e Pix recebidos' },
+  { id: 'link', label: 'Link próprio criado' },
+  { id: 'clube', label: 'Clube explicado' },
+  { id: 'aceite', label: 'Termo aceito' },
+  { id: 'exemplos', label: 'Exemplos de vídeo enviados' },
+] as const
+
+export type Influencer = {
+  id: string
+  handle: string
+  name?: string
+  whatsapp?: string
+  pix?: string
+  niche?: string
+  followers?: number
+  storyViews?: number
+  dailyRate?: number
+  link?: string
+  source?: string
+  referredBy?: string
+  status: Status
+  checklist?: Record<string, boolean>
+  linkRevenueTotal?: number
+  linkSignupsTotal?: number
+  notes?: string
+  announcedLevel?: Level
+  createdAt: string
+  statusSince?: string
+}
+
+export type Post = {
+  id: string
+  influencerId: string
+  date: string
+  amount: number
+  paidPct: 0 | 50 | 100
+  revenue: number | null
+  signups: number | null
+  proof: boolean
+}
+
+export type Movement = {
+  id: string
+  type: 'in' | 'out'
+  category: string
+  amount: number
+  date: string
+  description?: string
+  influencerId?: string
+}
+
+export type Settings = {
+  agency: string
+  openingBalance: number
+  monthlyGoal: number
+  margin: number
+  minRoi: number
+  idleDays: number
+  referralBonus: number
+  templates: Record<string, string>
+}
+
+export type Application = { id: string; createdAt: string; data: Partial<Influencer> }
+
+export type Level = 'ouro' | 'prata' | 'nova' | 'risco' | 'bloqueada'
+
+export const OUT_CATEGORIES = ['Mimo', 'Bônus de indicação', 'Ferramentas', 'Contador e impostos', 'Retirada (pró-labore)', 'Outros'] as const
+export const IN_CATEGORIES = ['Saque do painel', 'Aporte', 'Outros'] as const
+export const INFLUENCER_COST = ['Mimo', 'Bônus de indicação']

@@ -1,0 +1,227 @@
+import clsx from 'clsx'
+import { ArrowLeft, AtSign, CircleAlert, MessageCircle, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { MessageMenu } from '../components/Copy'
+import { useUI } from '../components/Layout'
+import { Avatar, Button, Card, CardHeader, Empty, Field, Input, LevelBadge, Select, Textarea } from '../components/ui'
+import { brl, compact, igLink, num, pct, shortDate, todayISO, waLink } from '../lib/format'
+import { dayProfit } from '../lib/metrics'
+import { useAllStats, useStore } from '../lib/store'
+import { CHECKLIST, STATUSES, type Influencer, type Post, type Status } from '../lib/types'
+import { TrendTag } from './Influencers'
+
+function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'money' | 'danger' }) {
+  return (
+    <div className="rounded-xl border border-line bg-surface p-3.5">
+      <div className="text-[12px] text-muted">{label}</div>
+      <div className={clsx('num text-xl font-semibold mt-1 tracking-tight', tone === 'money' && 'text-money', tone === 'danger' && 'text-danger')}>{value}</div>
+      {sub && <div className="text-[12px] text-muted mt-1">{sub}</div>}
+    </div>
+  )
+}
+
+export function PostRow({ p, showName }: { p: Post; showName?: boolean }) {
+  const { patchPost, deletePost, settings, influencers } = useStore()
+  const [confirm, setConfirm] = useState(false)
+  const l = dayProfit(p, settings.margin / 100)
+  const today = todayISO()
+  const numField = (k: 'revenue' | 'signups' | 'amount') => (
+    <Input
+      key={k + p.id + String(p[k])}
+      defaultValue={p[k] ?? ''}
+      inputMode="decimal"
+      placeholder={k === 'revenue' ? 'R$' : '0'}
+      className={clsx('h-8 text-right num', k === 'amount' ? 'w-20' : 'w-24', k === 'revenue' && p.revenue == null && p.date < today && 'border-warn/60')}
+      onBlur={(e) => { const v = e.target.value.trim(); const n = v === '' ? null : num(v); if (n !== p[k]) patchPost(p.id, { [k]: k === 'amount' ? n || 0 : n }) }}
+      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+    />
+  )
+  return (
+    <tr className="hover:bg-raised/50">
+      <td className="px-4 py-2 whitespace-nowrap"><span className={clsx('font-medium', p.date === today && 'text-brand')}>{p.date === today ? 'Hoje' : shortDate(p.date)}</span></td>
+      {showName && <td className="px-3"><Link to={'/parceiras/' + p.influencerId} className="font-medium hover:underline whitespace-nowrap">{influencers[p.influencerId]?.handle || '—'}</Link></td>}
+      <td className="px-3">{numField('amount')}</td>
+      <td className="px-3">
+        <Select value={p.paidPct} onChange={(e) => patchPost(p.id, { paidPct: Number(e.target.value) as 0 | 50 | 100 })} className="h-8 w-[84px] !px-2 !pr-6 text-[13px]">
+          <option value={0}>0%</option><option value={50}>50%</option><option value={100}>100%</option>
+        </Select>
+      </td>
+      <td className="px-3">{numField('revenue')}</td>
+      <td className="px-3">{numField('signups')}</td>
+      <td className="px-3 text-center"><input type="checkbox" checked={p.proof} onChange={(e) => patchPost(p.id, { proof: e.target.checked })} className="size-4 accent-[rgb(var(--brand))] cursor-pointer" aria-label="Print recebido" /></td>
+      <td className={clsx('px-3 text-right num font-semibold whitespace-nowrap', l == null ? 'text-faint' : l >= 0 ? 'text-money' : 'text-danger')}>{l == null ? '—' : brl(l)}</td>
+      <td className="px-3 text-right">
+        {confirm
+          ? <Button size="sm" variant="danger" onClick={() => deletePost(p.id)} onBlur={() => setConfirm(false)} autoFocus>Apagar?</Button>
+          : <button onClick={() => setConfirm(true)} className="p-1.5 rounded-md text-faint hover:text-danger hover:bg-danger/10" aria-label="Apagar dia"><Trash2 size={15} /></button>}
+      </td>
+    </tr>
+  )
+}
+
+export function PostsTable({ posts, showName, empty }: { posts: Post[]; showName?: boolean; empty?: React.ReactNode }) {
+  if (!posts.length) return <>{empty}</>
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-[14px]">
+        <thead>
+          <tr className="text-[12px] text-muted text-left">
+            <th className="font-medium px-4 py-2">Dia</th>{showName && <th className="font-medium px-3">Parceira</th>}
+            <th className="font-medium px-3">Cachê</th><th className="font-medium px-3">Pago</th><th className="font-medium px-3">Faturamento</th><th className="font-medium px-3">Jogadores</th><th className="font-medium px-3 text-center">Print</th><th className="font-medium px-3 text-right">Lucro</th><th />
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line border-t border-line">{posts.map((p) => <PostRow key={p.id} p={p} showName={showName} />)}</tbody>
+      </table>
+    </div>
+  )
+}
+
+function DataForm({ i }: { i: Influencer }) {
+  const patch = useStore((s) => s.patchInfluencer)
+  const f = (k: keyof Influencer, label: string, opts: { numeric?: boolean; placeholder?: string; hint?: string } = {}) => (
+    <Field label={label} hint={opts.hint}>
+      <Input
+        key={k + String(i[k] ?? '')}
+        defaultValue={(i[k] as string | number | undefined) ?? ''}
+        inputMode={opts.numeric ? 'decimal' : undefined}
+        placeholder={opts.placeholder}
+        onBlur={(e) => { const v = e.target.value.trim(); const val = opts.numeric ? (v ? num(v) : undefined) : v || undefined; if (val !== i[k]) patch(i.id, { [k]: val }) }}
+      />
+    </Field>
+  )
+  return (
+    <div className="grid grid-cols-2 gap-3 px-5 pb-5">
+      {f('handle', '@ Instagram')}{f('name', 'Nome')}
+      {f('whatsapp', 'WhatsApp', { placeholder: '11 99999-9999' })}{f('pix', 'Chave Pix')}
+      {f('niche', 'Nicho')}{f('followers', 'Seguidores', { numeric: true })}
+      {f('storyViews', 'Views por story', { numeric: true })}{f('dailyRate', 'Cachê por dia (R$)', { numeric: true })}
+      <div className="col-span-2">{f('link', 'Link exclusivo')}</div>
+      {f('source', 'Perfil de origem')}{f('referredBy', 'Indicada por')}
+      {f('linkRevenueTotal', 'Faturamento total do link', { numeric: true, hint: 'Número do painel, inclui quem entrou depois' })}
+      {f('linkSignupsTotal', 'Jogadores totais do link', { numeric: true })}
+    </div>
+  )
+}
+
+export default function Profile() {
+  const { id = '' } = useParams()
+  const { influencers, patchInfluencer, deleteInfluencer, settings } = useStore()
+  const stats = useAllStats()
+  const ui = useUI()
+  const nav = useNavigate()
+  const [del, setDel] = useState(false)
+  const i = influencers[id]
+  if (!i) return <Card><Empty title="Parceira não encontrada" action={<Link to="/parceiras"><Button>Voltar</Button></Link>} /></Card>
+  const s = stats[id]
+  const m = settings.margin / 100
+  const posts = [...s.posts].reverse()
+  const chart = s.posts.map((p) => ({ d: shortDate(p.date), fat: p.revenue ?? 0, cache: p.amount, lucro: dayProfit(p, m) }))
+  const wa = waLink(i.whatsapp)
+  const ig = igLink(i.handle)
+  const done = CHECKLIST.filter((c) => i.checklist?.[c.id]).length
+
+  return (
+    <div className="rise">
+      <Link to="/parceiras" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-fg mb-4"><ArrowLeft size={15} /> Parceiras</Link>
+
+      <Card className="glow p-5 mb-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar name={i.handle} size={56} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl font-semibold tracking-tight">{i.handle}</h1>
+              <LevelBadge level={s.level} />
+              <TrendTag t={s.trend} />
+            </div>
+            <p className="text-[13.5px] text-muted mt-0.5">{[i.name, i.niche, i.followers ? compact(i.followers) + ' seguidores' : '', i.source ? 'via ' + i.source : ''].filter(Boolean).join(' · ') || 'Complete os dados abaixo'}</p>
+            <p className="text-[12.5px] text-faint mt-1">{s.levelReason}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Select value={i.status} onChange={(e) => patchInfluencer(i.id, { status: e.target.value as Status })} className="w-auto h-8 text-[13px]">
+              {STATUSES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+            </Select>
+            {wa && <a href={wa} target="_blank" rel="noreferrer"><Button size="sm"><MessageCircle size={15} />WhatsApp</Button></a>}
+            {ig && <a href={ig} target="_blank" rel="noreferrer"><Button size="sm"><AtSign size={15} />Instagram</Button></a>}
+            <MessageMenu influencer={i} extra={{ nivel: s.level === 'ouro' ? 'Ouro' : 'Prata' }} />
+            <Button size="sm" variant="primary" onClick={() => ui.open('round', i.id)}><Plus size={15} />Nova rodada</Button>
+          </div>
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 mb-4">
+        <Stat label="Lucro real" value={s.invested ? brl(s.profit) : '—'} tone={!s.invested ? undefined : s.profit >= 0 ? 'money' : 'danger'} sub={`ROI ${pct(s.roi)}`} />
+        <Stat label="Faturou" value={brl(s.revenue)} sub={s.tail ? `${brl(s.tail)} depois dos stories` : 'nos dias de story'} />
+        <Stat label="Investido" value={brl(s.invested)} sub={s.extras ? `${brl(s.extras)} em mimos/bônus` : `${s.posts.length} dia(s) de story`} />
+        <Stat label="Jogadores" value={String(s.signups)} sub={s.cpa ? `${brl(s.cpa, true)} cada` : '—'} />
+        <Stat label="Média por dia" value={s.avgRevenue ? brl(s.avgRevenue) : '—'} sub="faturamento" />
+        <Stat label="Teto de cachê" value={s.feeCeiling ? brl(s.feeCeiling) : '—'} sub={s.feeCeiling ? `p/ lucro mín. de ${settings.minRoi}%` : 'precisa de 1 dia lançado'} />
+      </div>
+
+      {(s.trend === 'stop' || s.trend === 'down') && (
+        <div className="flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/5 p-4 mb-4 text-[14px]">
+          <CircleAlert size={18} className="text-danger shrink-0 mt-0.5" />
+          <p>{s.trend === 'stop' ? 'O último dia não pagou o cachê. Não renove agora: tente na próxima semana ou com valor menor.' : 'O faturamento caiu mais de 40% desde o primeiro dia desta rodada. Encerre a rodada e volte na próxima semana.'}</p>
+        </div>
+      )}
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="grid gap-4 content-start">
+          <Card>
+            <CardHeader title="Retorno por dia" sub="Faturamento do link (barras) e cachê pago (linha)" />
+            {chart.length ? (
+              <div className="h-[220px] px-2 pb-3">
+                <ResponsiveContainer>
+                  <ComposedChart data={chart} margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="rgb(var(--line))" />
+                    <XAxis dataKey="d" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'rgb(var(--faint))' }} />
+                    <YAxis tickLine={false} axisLine={false} width={44} tick={{ fontSize: 11, fill: 'rgb(var(--faint))' }} />
+                    <Tooltip cursor={{ fill: 'rgb(var(--raised))' }} contentStyle={{ background: 'rgb(var(--surface))', border: '1px solid rgb(var(--line))', borderRadius: 10, fontSize: 12 }} formatter={(v: number, n) => [brl(v), n === 'fat' ? 'Faturamento' : 'Cachê']} />
+                    <Bar dataKey="fat" fill="rgb(var(--brand))" radius={[4, 4, 0, 0]} maxBarSize={36} />
+                    <Line dataKey="cache" stroke="rgb(var(--warn))" strokeWidth={2} dot={false} type="stepAfter" />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </div>
+            ) : <Empty title="Sem rodadas ainda" text="Crie a primeira rodada para acompanhar o retorno dia a dia." />}
+          </Card>
+          <Card>
+            <CardHeader title="Rodadas" sub="Edite direto na tabela: faturamento, jogadores, print e pagamento" right={<Button size="sm" onClick={() => ui.open('round', i.id)}><Plus size={14} />Rodada</Button>} />
+            <PostsTable posts={posts} empty={<Empty title="Nenhum dia de story" />} />
+          </Card>
+        </div>
+
+        <div className="grid gap-4 content-start">
+          <Card>
+            <CardHeader title="Onboarding" sub={`${done} de ${CHECKLIST.length} etapas`} />
+            <ul className="px-3 pb-3">
+              {CHECKLIST.map((c) => (
+                <li key={c.id}>
+                  <label className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-raised cursor-pointer text-[14px]">
+                    <input type="checkbox" checked={!!i.checklist?.[c.id]} onChange={(e) => patchInfluencer(i.id, { checklist: { ...i.checklist, [c.id]: e.target.checked } })} className="size-4 accent-[rgb(var(--brand))]" />
+                    <span className={clsx(i.checklist?.[c.id] && 'text-muted line-through')}>{c.label}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card>
+            <CardHeader title="Dados" sub="Salva ao sair do campo" />
+            <DataForm i={i} />
+          </Card>
+          <Card>
+            <CardHeader title="Anotações" />
+            <div className="px-5 pb-5">
+              <Textarea key={i.notes} defaultValue={i.notes} rows={4} placeholder="Melhor horário, como ela fala, combinados, problemas…" onBlur={(e) => e.target.value !== (i.notes || '') && patchInfluencer(i.id, { notes: e.target.value })} />
+            </div>
+          </Card>
+          <div className="flex justify-end">
+            {del
+              ? <div className="flex gap-2"><Button variant="ghost" onClick={() => setDel(false)}>Cancelar</Button><Button variant="danger" onClick={async () => { await deleteInfluencer(i.id); nav('/parceiras') }}>Apagar parceira e rodadas</Button></div>
+              : <Button variant="danger" onClick={() => setDel(true)}><Trash2 size={15} />Apagar parceira</Button>}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

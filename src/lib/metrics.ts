@@ -1,0 +1,133 @@
+import { daysBetween, todayISO, weekKey } from './format'
+import { INFLUENCER_COST, type Influencer, type Level, type Movement, type Post, type Settings } from './types'
+
+export type Trend = 'stop' | 'down' | 'up' | null
+
+export type InfluencerStats = {
+  posts: Post[]
+  invested: number
+  fees: number
+  extras: number
+  revenue: number
+  revenueInDays: number
+  tail: number
+  signups: number
+  profit: number
+  roi: number | null
+  cpa: number | null
+  avgRevenue: number
+  feeCeiling: number | null
+  profitableWeeks: number
+  lastPost: string | null
+  daysLogged: number
+  trend: Trend
+  level: Level
+  levelReason: string
+}
+
+export const dayProfit = (p: Post, margin: number) => (p.revenue == null ? null : p.revenue * margin - p.amount)
+
+export function influencerStats(i: Influencer, allPosts: Post[], movements: Movement[], s: Settings): InfluencerStats {
+  const m = s.margin / 100
+  const posts = allPosts.filter((p) => p.influencerId === i.id).sort((a, b) => (a.date < b.date ? -1 : 1))
+  const fees = posts.reduce((t, p) => t + p.amount, 0)
+  const extras = movements.filter((x) => x.influencerId === i.id && x.type === 'out' && INFLUENCER_COST.includes(x.category)).reduce((t, x) => t + x.amount, 0)
+  const invested = fees + extras
+  const logged = posts.filter((p) => p.revenue != null)
+  const revenueInDays = logged.reduce((t, p) => t + (p.revenue || 0), 0)
+  const revenue = Math.max(revenueInDays, i.linkRevenueTotal || 0)
+  const signups = Math.max(posts.reduce((t, p) => t + (p.signups || 0), 0), i.linkSignupsTotal || 0)
+  const profit = revenue * m - invested
+  const roi = invested ? profit / invested : null
+  const cpa = signups ? invested / signups : null
+  const avgRevenue = logged.length ? revenueInDays / logged.length : 0
+  const feeCeiling = avgRevenue ? (avgRevenue * m) / (1 + s.minRoi / 100) : null
+  const weeks: Record<string, number> = {}
+  logged.forEach((p) => { const k = weekKey(p.date); weeks[k] = (weeks[k] || 0) + (dayProfit(p, m) || 0) })
+  const profitableWeeks = Object.values(weeks).filter((v) => v > 0).length
+  const lastPost = posts.length ? posts[posts.length - 1].date : null
+
+  let trend: Trend = null
+  const lastLogged = logged[logged.length - 1]
+  if (lastLogged) {
+    const round = logged.filter((p) => daysBetween(lastLogged.date, p.date) <= 6)
+    const lp = dayProfit(lastLogged, m)!
+    if (lp <= 0) trend = 'stop'
+    else if (round.length >= 2) {
+      const first = round[0].revenue || 0
+      const last = lastLogged.revenue || 0
+      trend = last < first * 0.6 ? 'down' : last >= first ? 'up' : null
+    }
+  }
+
+  let level: Level = 'nova'
+  let levelReason = 'Ainda sem resultado lançado'
+  if (i.status === 'bloqueada') { level = 'bloqueada'; levelReason = 'Marcada como bloqueada' }
+  else if (profitableWeeks >= 3 && roi != null && roi >= 0.5) { level = 'ouro'; levelReason = `Lucro em ${profitableWeeks} semanas e ROI de ${Math.round(roi * 100)}%` }
+  else if (logged.length && profit > 0) { level = 'prata'; levelReason = profitableWeeks < 3 ? `Dá lucro · faltam ${3 - profitableWeeks} semana(s) lucrativa(s) para Ouro` : 'Dá lucro · ROI abaixo de 50% para Ouro' }
+  else if (logged.length >= 2 && profit < 0) { level = 'risco'; levelReason = 'Investimento ainda não se pagou' }
+  else if (logged.length) levelReason = 'Primeiro resultado ainda no prejuízo'
+
+  return { posts, invested, fees, extras, revenue, revenueInDays, tail: Math.max(0, revenue - revenueInDays), signups, profit, roi, cpa, avgRevenue, feeCeiling, profitableWeeks, lastPost, daysLogged: logged.length, trend, level, levelReason }
+}
+
+export function monthSummary(ym: string, posts: Post[], movements: Movement[], s: Settings) {
+  const m = s.margin / 100
+  const ps = posts.filter((p) => p.date.startsWith(ym))
+  const mv = movements.filter((x) => x.date.startsWith(ym))
+  const revenue = ps.reduce((t, p) => t + (p.revenue || 0), 0)
+  const productCost = revenue * (1 - m)
+  const fees = ps.reduce((t, p) => t + p.amount, 0)
+  const extras = mv.filter((x) => x.type === 'out' && INFLUENCER_COST.includes(x.category)).reduce((t, x) => t + x.amount, 0)
+  const withdrawals = mv.filter((x) => x.type === 'out' && x.category === 'Retirada (pró-labore)').reduce((t, x) => t + x.amount, 0)
+  const fixed = mv.filter((x) => x.type === 'out' && !INFLUENCER_COST.includes(x.category) && x.category !== 'Retirada (pró-labore)').reduce((t, x) => t + x.amount, 0)
+  const profit = revenue - productCost - fees - extras - fixed
+  const signups = ps.reduce((t, p) => t + (p.signups || 0), 0)
+  const loggedCost = ps.filter((p) => p.revenue != null).reduce((t, p) => t + p.amount, 0)
+  return { posts: ps, revenue, productCost, fees, extras, fixed, withdrawals, profit, signups, days: ps.length, roas: loggedCost ? revenue / loggedCost : null }
+}
+
+export function cashBalance(posts: Post[], movements: Movement[], s: Settings, upTo?: string) {
+  const inRange = (d: string) => !upTo || d <= upTo
+  return s.openingBalance
+    + movements.filter((x) => inRange(x.date)).reduce((t, x) => t + (x.type === 'in' ? x.amount : -x.amount), 0)
+    - posts.filter((p) => inRange(p.date)).reduce((t, p) => t + (p.amount * p.paidPct) / 100, 0)
+}
+
+export function overallRoas(posts: Post[]) {
+  const l = posts.filter((p) => p.revenue != null)
+  const c = l.reduce((t, p) => t + p.amount, 0)
+  return c ? l.reduce((t, p) => t + (p.revenue || 0), 0) / c : null
+}
+
+export type TaskKind = 'briefing' | 'proof' | 'pay' | 'log' | 'renew' | 'stop' | 'onboarding' | 'levelup' | 'application'
+export type Task = { key: string; kind: TaskKind; influencerId?: string; postId?: string; applicationId?: string; title: string; detail: string; weight: number }
+
+export function buildTasks(influencers: Influencer[], posts: Post[], statsById: Record<string, InfluencerStats>, s: Settings, applicationsCount: number): Task[] {
+  const today = todayISO()
+  const name = (id: string) => influencers.find((i) => i.id === id)?.handle || 'Parceira'
+  const t: Task[] = []
+  if (applicationsCount) t.push({ key: 'apps', kind: 'application', title: `${applicationsCount} cadastro(s) novo(s) pelo formulário`, detail: 'Revise e aprove para entrar no funil', weight: 95 })
+  posts.filter((p) => p.date === today).forEach((p) => t.push({ key: 'b' + p.id, kind: 'briefing', influencerId: p.influencerId, postId: p.id, title: `${name(p.influencerId)} posta hoje`, detail: 'Envie o briefing e os exemplos', weight: 90 }))
+  posts.filter((p) => p.date < today && !p.proof).forEach((p) => t.push({ key: 'p' + p.id, kind: 'proof', influencerId: p.influencerId, postId: p.id, title: `Print pendente · ${name(p.influencerId)}`, detail: `Story de ${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`, weight: 80 }))
+  posts.filter((p) => p.date < today && p.revenue == null).forEach((p) => t.push({ key: 'l' + p.id, kind: 'log', influencerId: p.influencerId, postId: p.id, title: `Lançar resultado · ${name(p.influencerId)}`, detail: `Faturamento e cadastros de ${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`, weight: 75 }))
+  posts.filter((p) => p.proof && p.paidPct < 100).forEach((p) => t.push({ key: 'y' + p.id, kind: 'pay', influencerId: p.influencerId, postId: p.id, title: `Pagar 2ª parcela · ${name(p.influencerId)}`, detail: `Print recebido · falta ${p.paidPct === 0 ? '100%' : '50%'}`, weight: 85 }))
+  influencers.forEach((i) => {
+    const st = statsById[i.id]
+    if (!st || i.status === 'bloqueada') return
+    const hasFuture = posts.some((p) => p.influencerId === i.id && p.date >= today)
+    if (st.trend === 'stop' || st.trend === 'down') {
+      if (hasFuture) t.push({ key: 's' + i.id, kind: 'stop', influencerId: i.id, title: `Retorno caindo · ${i.handle}`, detail: st.trend === 'stop' ? 'Último dia não pagou o cachê: cancele os próximos dias' : 'Faturamento caiu mais de 40% na rodada', weight: 92 })
+    }
+    if ((st.level === 'ouro' || st.level === 'prata') && st.lastPost && !hasFuture && daysBetween(today, st.lastPost) >= s.idleDays)
+      t.push({ key: 'r' + i.id, kind: 'renew', influencerId: i.id, title: `Chamar para nova rodada · ${i.handle}`, detail: `Parada há ${daysBetween(today, st.lastPost)} dias · lucro acumulado positivo`, weight: 70 + Math.min(20, st.profit / 50) })
+    if (i.status === 'onboarding') {
+      const missing = 6 - Object.values(i.checklist || {}).filter(Boolean).length
+      if (missing > 0) t.push({ key: 'o' + i.id, kind: 'onboarding', influencerId: i.id, title: `Onboarding · ${i.handle}`, detail: `${missing} etapa(s) pendente(s)`, weight: 60 })
+    }
+    const rank = { nova: 0, risco: 0, bloqueada: 0, prata: 1, ouro: 2 }
+    if (rank[st.level] > rank[i.announcedLevel || 'nova'])
+      t.push({ key: 'u' + i.id, kind: 'levelup', influencerId: i.id, title: `${i.handle} subiu para ${st.level === 'ouro' ? 'Ouro' : 'Prata'}`, detail: 'Avise e comemore no grupo', weight: 65 })
+  })
+  return t.sort((a, b) => b.weight - a.weight)
+}

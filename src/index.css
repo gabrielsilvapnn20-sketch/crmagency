@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 247 247 250; --surface: 255 255 255; --raised: 242 242 246; --line: 226 226 233;
+  --fg: 17 17 24; --muted: 98 98 114; --faint: 160 160 175;
+  --brand: 108 71 255; --brand-fg: 255 255 255;
+  --money: 22 163 74; --warn: 217 119 6; --danger: 220 38 38; --gold: 202 138 4; --silver: 100 116 139;
+  color-scheme: light;
+}
+.dark {
+  --bg: 9 9 12; --surface: 17 17 22; --raised: 25 25 32; --line: 37 37 47;
+  --fg: 237 237 242; --muted: 152 152 168; --faint: 96 96 112;
+  --brand: 128 98 255; --brand-fg: 255 255 255;
+  --money: 52 211 113; --warn: 245 166 35; --danger: 248 90 90; --gold: 240 190 40; --silver: 160 174 192;
+  color-scheme: dark;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-fg antialiased; font-feature-settings: 'cv11', 'ss01'; }
+.num { font-variant-numeric: tabular-nums; }
+
+input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
+input[type='date']::-webkit-calendar-picker-indicator { opacity: 0.5; cursor: pointer; }
+.dark input[type='date']::-webkit-calendar-picker-indicator, .dark input[type='month']::-webkit-calendar-picker-indicator { filter: invert(1); }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgb(var(--line)); border-radius: 99px; border: 3px solid rgb(var(--bg)); }
+
+.glow { background: radial-gradient(600px 220px at 0% 0%, rgb(var(--brand) / 0.16), transparent 70%); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .25s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
