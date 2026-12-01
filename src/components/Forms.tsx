@@ -42,26 +42,29 @@ export function NewInfluencerModal({ open, onClose, onCreated }: { open: boolean
   )
 }
 
-export function NewRoundModal({ open, onClose, influencerId }: { open: boolean; onClose: () => void; influencerId?: string }) {
-  const { influencers, addPosts, patchInfluencer, notify } = useStore()
+export function NewRoundModal({ open, onClose, influencerId, start: startDay }: { open: boolean; onClose: () => void; influencerId?: string; start?: string }) {
+  const { influencers, addPosts, patchInfluencer, notify, campaigns } = useStore()
+  const activeCampaigns = Object.values(campaigns).filter((c) => c.status === 'ativa')
+  const [camp, setCamp] = useState(activeCampaigns[0]?.id || '')
   const stats = useAllStats()
   const list = useMemo(() => Object.values(influencers).filter((i) => i.status !== 'bloqueada').sort((a, b) => a.handle.localeCompare(b.handle)), [influencers])
   const [sel, setSel] = useState(influencerId || '')
-  const [start, setStart] = useState(todayISO())
-  const [days, setDays] = useState('2')
+  const [start, setStart] = useState(startDay || todayISO())
+  const [days, setDays] = useState(startDay ? '1' : '2')
   const [rate, setRate] = useState('')
-  const [paid, setPaid] = useState<'0' | '50' | '100'>('50')
+  const [paidSel, setPaid] = useState<'0' | '50' | '100' | ''>('')
   const id = influencerId || sel
   const i = influencers[id]
   const st = id ? stats[id] : undefined
   const value = rate ? num(rate) : i?.dailyRate || 0
   const n = Math.max(1, Math.min(7, num(days) || 1))
   const over = st?.feeCeiling != null && value > st.feeCeiling
+  const paid = paidSel || (st?.level === 'ouro' ? '100' : '50')
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!i || !value) return
-    await addPosts(Array.from({ length: n }, (_, k) => ({ influencerId: id, date: addDays(start, k), amount: value, paidPct: Number(paid) as 0 | 50 | 100, revenue: null, signups: null, proof: false })))
+    await addPosts(Array.from({ length: n }, (_, k) => ({ influencerId: id, date: addDays(start, k), amount: value, paidPct: Number(paid) as 0 | 50 | 100, revenue: null, signups: null, proof: false, campaignId: camp || undefined })))
     await patchInfluencer(id, { dailyRate: i.dailyRate || value, ...(i.status !== 'ativa' ? { status: 'ativa' as Status } : {}) })
     notify(`Rodada criada: ${n} dia(s) de ${i.handle}`)
     setRate('')
@@ -86,6 +89,14 @@ export function NewRoundModal({ open, onClose, influencerId }: { open: boolean; 
             <option value="50">50% (sinal)</option><option value="0">Nada</option><option value="100">100% (Ouro)</option>
           </Select>
         </Field>
+        {activeCampaigns.length > 0 && (
+          <Field label="Roteiro / campanha" className="col-span-2">
+            <Select value={camp} onChange={(e) => setCamp(e.target.value)}>
+              <option value="">Sem roteiro</option>
+              {activeCampaigns.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </Select>
+          </Field>
+        )}
         {i && (
           <div className="col-span-2 rounded-xl border border-line bg-bg/60 p-3 text-sm grid grid-cols-3 gap-3">
             <div><div className="text-[12px] text-muted">Investimento</div><div className="num font-semibold">{brl(value * n)}</div></div>

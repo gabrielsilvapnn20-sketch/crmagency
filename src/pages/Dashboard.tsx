@@ -1,5 +1,6 @@
 import clsx from 'clsx'
-import { ArrowRight, BadgeCheck, Banknote, Camera, CircleStop, ClipboardList, Inbox, PenLine, Plus, Repeat2, Send, Sparkles, TrendingUp } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Banknote, Camera, CircleStop, ClipboardList, Gift, Inbox, PenLine, PhoneOff, Plus, Repeat2, Send, Snowflake, Sparkles, TrendingUp } from 'lucide-react'
+import Routine from '../components/Routine'
 import { Link, useNavigate } from 'react-router-dom'
 import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useTemplate } from '../components/Copy'
@@ -20,6 +21,9 @@ const ICON: Record<TaskKind, { icon: typeof Send; tone: string }> = {
   onboarding: { icon: ClipboardList, tone: 'text-brand bg-brand/10' },
   levelup: { icon: Sparkles, tone: 'text-gold bg-gold/10' },
   application: { icon: Inbox, tone: 'text-brand bg-brand/10' },
+  referral: { icon: Gift, tone: 'text-money bg-money/10' },
+  cold: { icon: Snowflake, tone: 'text-warn bg-warn/10' },
+  nowhats: { icon: PhoneOff, tone: 'text-danger bg-danger/10' },
 }
 
 function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: React.ReactNode; tone?: 'money' | 'danger' }) {
@@ -79,6 +83,8 @@ export default function Dashboard() {
         return <><Button size="sm" onClick={() => copy('nivel', i, { nivel: lvl === 'ouro' ? 'Ouro' : 'Prata' })}>Copiar parabéns</Button><Button size="sm" variant="primary" onClick={() => patchInfluencer(t.influencerId!, { announcedLevel: lvl })}>Avisei</Button></>
       }
       case 'application': return <Button size="sm" variant="primary" onClick={() => nav('/parceiras?aba=cadastros')}>Revisar</Button>
+      case 'referral': return <Button size="sm" variant="primary" onClick={() => nav('/rede')}>Ver indicação</Button>
+      case 'cold': case 'nowhats': return <Button size="sm" onClick={() => nav('/rede')}>Abrir Rede</Button>
     }
   }
 
@@ -147,6 +153,7 @@ export default function Dashboard() {
         </Card>
 
         <div className="grid gap-4 content-start">
+          <Routine />
           <Card>
             <CardHeader title="Faturamento x cachê" sub={monthLabel(ym)} />
             <div className="h-[190px] px-2 pb-3">

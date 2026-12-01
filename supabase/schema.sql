@@ -32,3 +32,16 @@ drop policy if exists "equipe apaga" on public.applications;
 create policy "qualquer um envia" on public.applications for insert to anon, authenticated with check (true);
 create policy "equipe lê" on public.applications for select to authenticated using (true);
 create policy "equipe apaga" on public.applications for delete to authenticated using (true);
+
+-- Kit da Parceira: página pública com como funciona, exemplos e termo.
+create table if not exists public.kit (
+  id text primary key,
+  data jsonb not null
+);
+
+alter table public.kit enable row level security;
+
+drop policy if exists "todos leem o kit" on public.kit;
+drop policy if exists "equipe edita o kit" on public.kit;
+create policy "todos leem o kit" on public.kit for select to anon, authenticated using (true);
+create policy "equipe edita o kit" on public.kit for all to authenticated using (true) with check (true);

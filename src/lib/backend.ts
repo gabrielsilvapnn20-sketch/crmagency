@@ -1,28 +1,36 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Application, Influencer, Movement, Post, Settings } from './types'
+import type { Application, Campaign, CommunityPost, Contact, Idea, IgProfile, Influencer, Kit, Movement, Post, RoutineDay, Settings, SocialProof } from './types'
 
-export type Kind = 'influencers' | 'posts' | 'movements'
-export type Snapshot = {
+export type Collections = {
   influencers: Record<string, Influencer>
   posts: Record<string, Post>
   movements: Record<string, Movement>
-  settings: Partial<Settings> | null
+  contacts: Record<string, Contact>
+  profiles: Record<string, IgProfile>
+  campaigns: Record<string, Campaign>
+  ideas: Record<string, Idea>
+  community: Record<string, CommunityPost>
+  proofs: Record<string, SocialProof>
+  routine: Record<string, RoutineDay>
 }
+export type Kind = keyof Collections
+export type Snapshot = Collections & { settings: Partial<Settings> | null }
+export const KINDS: Kind[] = ['influencers', 'posts', 'movements', 'contacts', 'profiles', 'campaigns', 'ideas', 'community', 'proofs', 'routine']
+export const emptyCollections = (): Collections => Object.fromEntries(KINDS.map((k) => [k, {}])) as unknown as Collections
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
 export const cloud = !!supabase
 
-const KINDS: Kind[] = ['influencers', 'posts', 'movements']
 const LS = 'cp-data-v2'
 
 function readLocal(): Snapshot {
   try {
     const d = JSON.parse(localStorage.getItem(LS) || 'null')
-    if (d) return { influencers: {}, posts: {}, movements: {}, settings: null, ...d }
+    if (d) return { ...emptyCollections(), settings: null, ...d }
   } catch { /* vazio */ }
-  return { influencers: {}, posts: {}, movements: {}, settings: null }
+  return { ...emptyCollections(), settings: null }
 }
 function writeLocal(s: Snapshot) {
   try { localStorage.setItem(LS, JSON.stringify(s)) } catch { /* cheio ou bloqueado */ }
@@ -32,7 +40,7 @@ let local = cloud ? null : readLocal()
 
 export async function loadAll(): Promise<Snapshot> {
   if (!supabase) return local!
-  const snap: Snapshot = { influencers: {}, posts: {}, movements: {}, settings: null }
+  const snap: Snapshot = { ...emptyCollections(), settings: null }
   let from = 0
   for (;;) {
     const { data, error } = await supabase.from('records').select('kind,id,data').range(from, from + 999)
@@ -63,6 +71,16 @@ export async function saveSettings(s: Settings) {
   if (!supabase) { local!.settings = s; writeLocal(local!); return }
   const { error } = await supabase.from('records').upsert({ kind: 'settings', id: 'main', data: s, updated_at: new Date().toISOString() })
   if (error) throw error
+  await supabase.from('kit').upsert({ id: 'main', data: { ...s.kit, agency: s.agency, bonus: s.referralBonus } })
+}
+
+export async function loadPublicKit(): Promise<(Kit & { agency?: string; bonus?: number }) | null> {
+  if (!supabase) {
+    const st = local?.settings as Settings | null
+    return st?.kit ? { ...st.kit, agency: st.agency, bonus: st.referralBonus } : null
+  }
+  const { data } = await supabase.from('kit').select('data').eq('id', 'main').maybeSingle()
+  return (data?.data as Kit) || null
 }
 
 export async function replaceAll(s: Snapshot) {

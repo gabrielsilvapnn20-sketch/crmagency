@@ -5,11 +5,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { MessageMenu } from '../components/Copy'
 import { useUI } from '../components/Layout'
-import { Avatar, Button, Card, CardHeader, Empty, Field, Input, LevelBadge, Select, Textarea } from '../components/ui'
+import { Avatar, Badge, Button, Card, CardHeader, Empty, Field, Input, LevelBadge, Select, Textarea } from '../components/ui'
+import { daysAgoLabel } from '../lib/planner'
+import { ContactModal } from './Network'
 import { brl, compact, igLink, num, pct, shortDate, todayISO, waLink } from '../lib/format'
 import { dayProfit } from '../lib/metrics'
 import { useAllStats, useStore } from '../lib/store'
-import { CHECKLIST, STATUSES, type Influencer, type Post, type Status } from '../lib/types'
+import { CHECKLIST, STATUSES, type Influencer, type Level, type Post, type Status } from '../lib/types'
 import { TrendTag } from './Influencers'
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'money' | 'danger' }) {
@@ -50,6 +52,11 @@ export function PostRow({ p, showName }: { p: Post; showName?: boolean }) {
       </td>
       <td className="px-3">{numField('revenue')}</td>
       <td className="px-3">{numField('signups')}</td>
+      <td className="px-3">
+        <Select value={p.delivery || ''} onChange={(e) => patchPost(p.id, { delivery: (e.target.value || undefined) as Post['delivery'] })} className={clsx('h-8 w-[104px] !px-2 !pr-6 text-[13px]', p.delivery === 'missed' && 'text-danger', p.delivery === 'late' && 'text-warn')}>
+          <option value="">—</option><option value="ok">No dia</option><option value="late">Atrasou</option><option value="missed">Faltou</option>
+        </Select>
+      </td>
       <td className="px-3 text-center"><input type="checkbox" checked={p.proof} onChange={(e) => patchPost(p.id, { proof: e.target.checked })} className="size-4 accent-[rgb(var(--brand))] cursor-pointer" aria-label="Print recebido" /></td>
       <td className={clsx('px-3 text-right num font-semibold whitespace-nowrap', l == null ? 'text-faint' : l >= 0 ? 'text-money' : 'text-danger')}>{l == null ? '—' : brl(l)}</td>
       <td className="px-3 text-right">
@@ -69,7 +76,7 @@ export function PostsTable({ posts, showName, empty }: { posts: Post[]; showName
         <thead>
           <tr className="text-[12px] text-muted text-left">
             <th className="font-medium px-4 py-2">Dia</th>{showName && <th className="font-medium px-3">Parceira</th>}
-            <th className="font-medium px-3">Cachê</th><th className="font-medium px-3">Pago</th><th className="font-medium px-3">Faturamento</th><th className="font-medium px-3">Jogadores</th><th className="font-medium px-3 text-center">Print</th><th className="font-medium px-3 text-right">Lucro</th><th />
+            <th className="font-medium px-3">Cachê</th><th className="font-medium px-3">Pago</th><th className="font-medium px-3">Faturamento</th><th className="font-medium px-3">Jogadores</th><th className="font-medium px-3">Entrega</th><th className="font-medium px-3 text-center">Print</th><th className="font-medium px-3 text-right">Lucro</th><th />
           </tr>
         </thead>
         <tbody className="divide-y divide-line border-t border-line">{posts.map((p) => <PostRow key={p.id} p={p} showName={showName} />)}</tbody>
@@ -80,6 +87,7 @@ export function PostsTable({ posts, showName, empty }: { posts: Post[]; showName
 
 function DataForm({ i }: { i: Influencer }) {
   const patch = useStore((s) => s.patchInfluencer)
+  const profiles = useStore((s) => s.profiles)
   const f = (k: keyof Influencer, label: string, opts: { numeric?: boolean; placeholder?: string; hint?: string } = {}) => (
     <Field label={label} hint={opts.hint}>
       <Input
@@ -98,7 +106,11 @@ function DataForm({ i }: { i: Influencer }) {
       {f('niche', 'Nicho')}{f('followers', 'Seguidores', { numeric: true })}
       {f('storyViews', 'Views por story', { numeric: true })}{f('dailyRate', 'Cachê por dia (R$)', { numeric: true })}
       <div className="col-span-2">{f('link', 'Link exclusivo')}</div>
-      {f('source', 'Perfil de origem')}{f('referredBy', 'Indicada por')}
+      <Field label="Perfil de origem">
+        <Input list="ig-profiles" key={'src' + (i.source || '')} defaultValue={i.source || ''} onBlur={(e) => { const v = e.target.value.trim() || undefined; if (v !== i.source) patch(i.id, { source: v }) }} />
+        <datalist id="ig-profiles">{Object.values(profiles).map((p) => <option key={p.id} value={p.handle} />)}</datalist>
+      </Field>
+      {f('referredBy', 'Indicada por', { placeholder: '@quem indicou' })}
       {f('linkRevenueTotal', 'Faturamento total do link', { numeric: true, hint: 'Número do painel, inclui quem entrou depois' })}
       {f('linkSignupsTotal', 'Jogadores totais do link', { numeric: true })}
     </div>
@@ -112,6 +124,9 @@ export default function Profile() {
   const ui = useUI()
   const nav = useNavigate()
   const [del, setDel] = useState(false)
+  const [contact, setContact] = useState(false)
+  const contacts = useStore((st) => st.contacts)
+  const myContacts = Object.values(contacts).filter((c) => c.influencerId === id).sort((a, b) => (a.date < b.date ? 1 : -1))
   const i = influencers[id]
   if (!i) return <Card><Empty title="Parceira não encontrada" action={<Link to="/parceiras"><Button>Voltar</Button></Link>} /></Card>
   const s = stats[id]
@@ -124,6 +139,7 @@ export default function Profile() {
 
   return (
     <div className="rise">
+      {contact && <ContactModal influencer={i} onClose={() => setContact(false)} />}
       <Link to="/parceiras" className="inline-flex items-center gap-1.5 text-[13px] text-muted hover:text-fg mb-4"><ArrowLeft size={15} /> Parceiras</Link>
 
       <Card className="glow p-5 mb-4">
@@ -133,12 +149,16 @@ export default function Profile() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-semibold tracking-tight">{i.handle}</h1>
               <LevelBadge level={s.level} />
+              {i.founder && <Badge tone="gold">Fundadora</Badge>}
               <TrendTag t={s.trend} />
             </div>
             <p className="text-[13.5px] text-muted mt-0.5">{[i.name, i.niche, i.followers ? compact(i.followers) + ' seguidores' : '', i.source ? 'via ' + i.source : ''].filter(Boolean).join(' · ') || 'Complete os dados abaixo'}</p>
             <p className="text-[12.5px] text-faint mt-1">{s.levelReason}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Select value={i.founder ? 'fundadora' : i.manualLevel || 'auto'} onChange={(e) => { const v = e.target.value; patchInfluencer(i.id, v === 'auto' ? { founder: false, manualLevel: undefined } : v === 'fundadora' ? { founder: true, manualLevel: 'ouro' } : { founder: false, manualLevel: v as Level }) }} className="w-auto h-8 text-[13px]" title="Nível">
+              <option value="auto">Nível automático</option><option value="fundadora">Fundadora (Ouro)</option><option value="ouro">Ouro</option><option value="prata">Prata</option><option value="nova">Nova</option>
+            </Select>
             <Select value={i.status} onChange={(e) => patchInfluencer(i.id, { status: e.target.value as Status })} className="w-auto h-8 text-[13px]">
               {STATUSES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
             </Select>
@@ -155,7 +175,7 @@ export default function Profile() {
         <Stat label="Faturou" value={brl(s.revenue)} sub={s.tail ? `${brl(s.tail)} depois dos stories` : 'nos dias de story'} />
         <Stat label="Investido" value={brl(s.invested)} sub={s.extras ? `${brl(s.extras)} em mimos/bônus` : `${s.posts.length} dia(s) de story`} />
         <Stat label="Jogadores" value={String(s.signups)} sub={s.cpa ? `${brl(s.cpa, true)} cada` : '—'} />
-        <Stat label="Média por dia" value={s.avgRevenue ? brl(s.avgRevenue) : '—'} sub="faturamento" />
+        <Stat label="Confiança" value={s.trust == null ? '—' : pct(s.trust)} tone={s.trust == null ? undefined : s.trust >= 0.8 ? 'money' : s.trust < 0.5 ? 'danger' : undefined} sub={s.evaluated ? `${s.missed} falta(s) · ${s.late} atraso(s)` : 'avalie as entregas nas rodadas'} />
         <Stat label="Teto de cachê" value={s.feeCeiling ? brl(s.feeCeiling) : '—'} sub={s.feeCeiling ? `p/ lucro mín. de ${settings.minRoi}%` : 'precisa de 1 dia lançado'} />
       </div>
 
@@ -192,6 +212,16 @@ export default function Profile() {
         </div>
 
         <div className="grid gap-4 content-start">
+          <Card>
+            <CardHeader title="Relacionamento" sub={`Último contato ${daysAgoLabel(i.lastContact || i.createdAt)}`} right={<Button size="sm" variant="primary" onClick={() => setContact(true)}>Registrar contato</Button>} />
+            {myContacts.length ? (
+              <ul className="px-5 pb-4 grid gap-2">
+                {myContacts.slice(0, 6).map((c) => (
+                  <li key={c.id} className="flex gap-3 text-[13.5px]"><span className="w-14 shrink-0 text-muted">{shortDate(c.date)}</span><span className="flex-1">{c.note || '—'}</span><span className="text-[12px] text-muted">{c.outcome === 'aceitou' ? 'aceitou' : c.outcome === 'recusou' ? 'recusou' : c.outcome === 'sem-resposta' ? 'sem resposta' : 'respondeu'}</span></li>
+                ))}
+              </ul>
+            ) : <p className="px-5 pb-4 text-[13px] text-muted">Nenhum contato registrado. Registre quando chamar ela para uma rodada ou só para manter a relação.</p>}
+          </Card>
           <Card>
             <CardHeader title="Onboarding" sub={`${done} de ${CHECKLIST.length} etapas`} />
             <ul className="px-3 pb-3">

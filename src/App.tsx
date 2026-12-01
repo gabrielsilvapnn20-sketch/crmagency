@@ -13,6 +13,10 @@ import Profile from './pages/Profile'
 import Rounds from './pages/Rounds'
 import SettingsPage from './pages/Settings'
 import Signup from './pages/Signup'
+import Agenda from './pages/Agenda'
+import Content from './pages/Content'
+import Network from './pages/Network'
+import Prospecting from './pages/Prospecting'
 
 function Loader({ text = 'Carregando…' }: { text?: string }) {
   return <div className="h-full grid place-items-center text-muted text-sm">{text}</div>
@@ -42,6 +46,10 @@ function Private() {
         <Route path="parceiras" element={<Influencers />} />
         <Route path="parceiras/:id" element={<Profile />} />
         <Route path="funil" element={<Pipeline />} />
+        <Route path="agenda" element={<Agenda />} />
+        <Route path="rede" element={<Network />} />
+        <Route path="conteudo" element={<Content />} />
+        <Route path="prospeccao" element={<Prospecting />} />
         <Route path="rodadas" element={<Rounds />} />
         <Route path="financeiro" element={<Finance />} />
         <Route path="ajustes" element={<SettingsPage />} />
@@ -56,6 +64,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/cadastro" element={<Signup />} />
+        <Route path="/kit" element={<Signup />} />
         <Route path="/*" element={<Private />} />
       </Routes>
     </BrowserRouter>

@@ -22,7 +22,14 @@ export type InfluencerStats = {
   daysLogged: number
   trend: Trend
   level: Level
+  computedLevel: Level
   levelReason: string
+  trust: number | null
+  evaluated: number
+  missed: number
+  late: number
+  coldDays: number
+  restDays: number | null
 }
 
 export const dayProfit = (p: Post, margin: number) => (p.revenue == null ? null : p.revenue * margin - p.amount)
@@ -68,7 +75,20 @@ export function influencerStats(i: Influencer, allPosts: Post[], movements: Move
   else if (logged.length >= 2 && profit < 0) { level = 'risco'; levelReason = 'Investimento ainda não se pagou' }
   else if (logged.length) levelReason = 'Primeiro resultado ainda no prejuízo'
 
-  return { posts, invested, fees, extras, revenue, revenueInDays, tail: Math.max(0, revenue - revenueInDays), signups, profit, roi, cpa, avgRevenue, feeCeiling, profitableWeeks, lastPost, daysLogged: logged.length, trend, level, levelReason }
+  const evals = posts.filter((p) => p.delivery)
+  const missed = evals.filter((p) => p.delivery === 'missed').length
+  const late = evals.filter((p) => p.delivery === 'late').length
+  const trust = evals.length ? Math.max(0, (evals.length - missed * 2 - late * 0.5) / evals.length) : null
+  const computedLevel = level
+  if (i.status !== 'bloqueada' && missed >= 2 && level !== 'risco') { level = 'risco'; levelReason = `Faltou ${missed} vezes em dias combinados` }
+  if (i.manualLevel && i.status !== 'bloqueada') { level = i.manualLevel; levelReason = `Definido por você${computedLevel !== i.manualLevel ? ` · pelos dados seria ${computedLevel}` : ''}` }
+  const today = todayISO()
+  const touch = [i.lastContact, lastPost && lastPost <= today ? lastPost : null, i.createdAt].filter(Boolean).sort().pop() as string
+  const coldDays = touch ? daysBetween(today, touch) : 0
+  const pastPosts = posts.filter((p) => p.date <= today)
+  const restDays = pastPosts.length ? daysBetween(today, pastPosts[pastPosts.length - 1].date) : null
+
+  return { computedLevel, trust, evaluated: evals.length, missed, late, coldDays, restDays, posts, invested, fees, extras, revenue, revenueInDays, tail: Math.max(0, revenue - revenueInDays), signups, profit, roi, cpa, avgRevenue, feeCeiling, profitableWeeks, lastPost, daysLogged: logged.length, trend, level, levelReason }
 }
 
 export function monthSummary(ym: string, posts: Post[], movements: Movement[], s: Settings) {
@@ -100,7 +120,7 @@ export function overallRoas(posts: Post[]) {
   return c ? l.reduce((t, p) => t + (p.revenue || 0), 0) / c : null
 }
 
-export type TaskKind = 'briefing' | 'proof' | 'pay' | 'log' | 'renew' | 'stop' | 'onboarding' | 'levelup' | 'application'
+export type TaskKind = 'briefing' | 'proof' | 'pay' | 'log' | 'renew' | 'stop' | 'onboarding' | 'levelup' | 'application' | 'referral' | 'cold' | 'nowhats'
 export type Task = { key: string; kind: TaskKind; influencerId?: string; postId?: string; applicationId?: string; title: string; detail: string; weight: number }
 
 export function buildTasks(influencers: Influencer[], posts: Post[], statsById: Record<string, InfluencerStats>, s: Settings, applicationsCount: number): Task[] {
@@ -126,8 +146,18 @@ export function buildTasks(influencers: Influencer[], posts: Post[], statsById: 
       if (missing > 0) t.push({ key: 'o' + i.id, kind: 'onboarding', influencerId: i.id, title: `Onboarding · ${i.handle}`, detail: `${missing} etapa(s) pendente(s)`, weight: 60 })
     }
     const rank = { nova: 0, risco: 0, bloqueada: 0, prata: 1, ouro: 2 }
-    if (rank[st.level] > rank[i.announcedLevel || 'nova'])
+    if (!i.manualLevel && rank[st.level] > rank[i.announcedLevel || 'nova'])
       t.push({ key: 'u' + i.id, kind: 'levelup', influencerId: i.id, title: `${i.handle} subiu para ${st.level === 'ouro' ? 'Ouro' : 'Prata'}`, detail: 'Avise e comemore no grupo', weight: 65 })
   })
+  influencers.forEach((i) => {
+    if (!i.referredBy || i.referralPaid) return
+    const st = statsById[i.id]
+    const ref = influencers.find((x) => x.handle.toLowerCase() === ('@' + i.referredBy!.replace(/^@/, '')).toLowerCase())
+    if (st && st.daysLogged > 0) t.push({ key: 'ref' + i.id, kind: 'referral', influencerId: i.id, title: `Pagar bônus de indicação a ${ref?.handle || i.referredBy}`, detail: `${i.handle} já divulgou · R$ ${s.referralBonus}`, weight: 72 })
+  })
+  const cold = influencers.filter((i) => i.status !== 'bloqueada' && i.status !== 'respondeu' && statsById[i.id] && statsById[i.id].coldDays >= s.coldDays)
+  if (cold.length) t.push({ key: 'cold', kind: 'cold', title: `${cold.length} parceira(s) esfriando`, detail: `Sem contato há ${s.coldDays}+ dias · fale com elas na Rede`, weight: 55 })
+  const noWa = influencers.filter((i) => ['onboarding', 'ativa', 'pausada'].includes(i.status) && !i.whatsapp)
+  if (noWa.length) t.push({ key: 'nowa', kind: 'nowhats', title: `${noWa.length} parceira(s) sem WhatsApp`, detail: 'Se o perfil cair você perde o contato delas', weight: 68 })
   return t.sort((a, b) => b.weight - a.weight)
 }

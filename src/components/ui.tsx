@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { X } from 'lucide-react'
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { createPortal } from 'react-dom'
 import { initials } from '../lib/format'
 import type { Level, Status } from '../lib/types'
 import { STATUSES } from '../lib/types'
@@ -108,7 +109,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     return () => removeEventListener('keydown', k)
   }, [open, onClose])
   if (!open) return null
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/60 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={clsx('rise w-full rounded-2xl border border-line bg-surface shadow-2xl max-h-[90vh] overflow-auto', wide ? 'max-w-2xl' : 'max-w-lg')}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-line sticky top-0 bg-surface z-10">
@@ -117,7 +118,8 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
         </div>
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

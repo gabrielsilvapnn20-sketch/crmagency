@@ -14,7 +14,7 @@ function NumbersForm() {
   const set = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: k === 'agency' ? e.target.value : e.target.value })
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await saveSettings({ agency: String(f.agency).trim() || 'Minha Agência', openingBalance: num(f.openingBalance), monthlyGoal: num(f.monthlyGoal), margin: num(f.margin) || 90, minRoi: num(f.minRoi), idleDays: num(f.idleDays) || 7, referralBonus: num(f.referralBonus) })
+    await saveSettings({ agency: String(f.agency).trim() || 'Minha Agência', openingBalance: num(f.openingBalance), monthlyGoal: num(f.monthlyGoal), margin: num(f.margin) || 90, minRoi: num(f.minRoi), idleDays: num(f.idleDays) || 7, referralBonus: num(f.referralBonus), coldDays: num(f.coldDays) || 21, restDays: num(f.restDays) || 4 })
     notify('Ajustes salvos')
   }
   return (
@@ -26,8 +26,37 @@ function NumbersForm() {
       <Field label="Lucro mínimo por cachê (%)" hint="Define o teto de cachê de cada parceira"><Input inputMode="decimal" value={f.minRoi} onChange={set('minRoi')} /></Field>
       <Field label="Dias parada para chamar de novo"><Input inputMode="numeric" value={f.idleDays} onChange={set('idleDays')} /></Field>
       <Field label="Bônus por indicação (R$)"><Input inputMode="decimal" value={f.referralBonus} onChange={set('referralBonus')} /></Field>
+      <Field label="Dias sem contato para esfriar" hint="Aparece na Rede para você chamar"><Input inputMode="numeric" value={f.coldDays} onChange={set('coldDays')} /></Field>
+      <Field label="Descanso entre rodadas (dias)" hint="Para não cansar o público dela"><Input inputMode="numeric" value={f.restDays} onChange={set('restDays')} /></Field>
       <div className="flex items-end justify-end"><Button type="submit" variant="primary">Salvar</Button></div>
     </form>
+  )
+}
+
+function KitEditor() {
+  const { settings, saveSettings, notify } = useStore()
+  const [k, setK] = useState(settings.kit)
+  const [ex, setEx] = useState({ label: '', url: '' })
+  const save = async () => { await saveSettings({ kit: { ...k, steps: k.steps.map((x) => x.trim()).filter(Boolean) } }); notify('Kit salvo') }
+  return (
+    <div className="grid gap-4 px-5 pb-5">
+      <div className="grid sm:grid-cols-2 gap-4">
+        <Field label="Título"><Input value={k.title} onChange={(e) => setK({ ...k, title: e.target.value })} /></Field>
+        <Field label="Contato para dúvidas" hint="Aparece no rodapé"><Input value={k.contact} onChange={(e) => setK({ ...k, contact: e.target.value })} placeholder="Ex.: chame no WhatsApp da agência" /></Field>
+      </div>
+      <Field label="Boas-vindas"><Textarea rows={2} value={k.intro} onChange={(e) => setK({ ...k, intro: e.target.value })} /></Field>
+      <Field label="Como funciona (um passo por linha)"><Textarea rows={5} value={k.steps.join('\n')} onChange={(e) => setK({ ...k, steps: e.target.value.split('\n') })} /></Field>
+      <Field label="Regra de pagamento"><Input value={k.payment} onChange={(e) => setK({ ...k, payment: e.target.value })} /></Field>
+      <div>
+        <span className="text-[12.5px] font-medium text-muted">Vídeos de exemplo (link do Drive, Instagram, YouTube ou .mp4)</span>
+        <ul className="grid gap-1.5 mt-2">{k.examples.map((x, j) => (
+          <li key={j} className="flex items-center gap-2 text-[13.5px] rounded-lg border border-line px-3 py-1.5"><span className="font-medium">{x.label}</span><span className="text-muted truncate flex-1">{x.url}</span><button onClick={() => setK({ ...k, examples: k.examples.filter((_, i) => i !== j) })} className="text-faint hover:text-danger text-[12px]">remover</button></li>
+        ))}</ul>
+        <div className="flex gap-2 mt-2"><Input value={ex.label} onChange={(e) => setEx({ ...ex, label: e.target.value })} placeholder="Nome" className="w-40" /><Input value={ex.url} onChange={(e) => setEx({ ...ex, url: e.target.value })} placeholder="https://…" /><Button onClick={() => { if (!ex.url.trim()) return; setK({ ...k, examples: [...k.examples, { label: ex.label.trim() || `Exemplo ${k.examples.length + 1}`, url: ex.url.trim() }] }); setEx({ label: '', url: '' }) }}>Adicionar</Button></div>
+      </div>
+      <Field label="Termo de aceite"><Textarea rows={4} value={k.terms} onChange={(e) => setK({ ...k, terms: e.target.value })} /></Field>
+      <div className="flex justify-end gap-2"><a href="/kit" target="_blank" rel="noreferrer"><Button>Ver como ela vê</Button></a><Button variant="primary" onClick={save}>Salvar kit</Button></div>
+    </div>
   )
 }
 
@@ -60,7 +89,7 @@ function Templates() {
 export default function SettingsPage() {
   const { exportData, importData, notify } = useStore()
   const file = useRef<HTMLInputElement>(null)
-  const formUrl = `${location.origin}/cadastro`
+  const formUrl = `${location.origin}/kit`
   const download = () => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([exportData()], { type: 'application/json' }))
@@ -72,10 +101,11 @@ export default function SettingsPage() {
     <div className="rise grid gap-4">
       <PageHeader title="Ajustes" />
       <Card><CardHeader title="Números da operação" sub="Usados em todos os cálculos de lucro, meta e teto de cachê" /><NumbersForm /></Card>
+      <Card><CardHeader title="Kit da Parceira" sub="A página que você manda depois de fechar: como funciona, exemplos, Clube, indicação, cadastro e termo. Tudo em um link." /><KitEditor /></Card>
       <Card><CardHeader title="Modelos de mensagem" sub="Escreva do seu jeito. Os campos entre chaves são preenchidos com os dados da parceira." /><Templates /></Card>
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
-          <CardHeader title="Formulário de cadastro" sub="Envie para a parceira depois que ela fechar: ela preenche e os dados caem em Parceiras → Cadastros" />
+          <CardHeader title="Link do Kit da Parceira" sub="Mande no WhatsApp depois que ela fechar. O cadastro e o aceite caem em Parceiras → Cadastros." />
           <div className="px-5 pb-5 grid gap-3">
             <div className="flex gap-2"><Input readOnly value={formUrl} onFocus={(e) => e.target.select()} /><Button onClick={async () => notify((await copyText(formUrl)) ? 'Link copiado' : 'Não foi possível copiar')}><Copy size={15} /></Button></div>
             {!cloud && <p className="text-[12.5px] text-warn">Funciona somente com o banco na nuvem ativado (veja o README).</p>}

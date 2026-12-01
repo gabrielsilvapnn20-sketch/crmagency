@@ -37,6 +37,10 @@ export type Influencer = {
   linkSignupsTotal?: number
   notes?: string
   announcedLevel?: Level
+  manualLevel?: Level
+  founder?: boolean
+  lastContact?: string
+  referralPaid?: boolean
   createdAt: string
   statusSince?: string
 }
@@ -50,6 +54,9 @@ export type Post = {
   revenue: number | null
   signups: number | null
   proof: boolean
+  campaignId?: string
+  delivery?: 'ok' | 'late' | 'missed'
+  spoke?: boolean
 }
 
 export type Movement = {
@@ -70,8 +77,29 @@ export type Settings = {
   minRoi: number
   idleDays: number
   referralBonus: number
+  coldDays: number
+  restDays: number
   templates: Record<string, string>
+  kit: Kit
 }
+
+export type Kit = {
+  title: string
+  intro: string
+  steps: string[]
+  payment: string
+  examples: { label: string; url: string }[]
+  terms: string
+  contact: string
+}
+
+export type Contact = { id: string; influencerId: string; date: string; note: string; outcome: 'respondeu' | 'sem-resposta' | 'aceitou' | 'recusou' }
+export type IgProfile = { id: string; handle: string; status: 'ativo' | 'aquecendo' | 'caiu'; dailyLimit: number; approaches: Record<string, number>; notes?: string; createdAt: string }
+export type Campaign = { id: string; title: string; status: 'ativa' | 'pausada' | 'encerrada'; hook: string; script: string; dos: string; donts: string; examples: { label: string; url: string }[]; createdAt: string }
+export type Idea = { id: string; text: string; createdAt: string; done: boolean }
+export type CommunityPost = { id: string; date: string; type: 'campanha' | 'prova' | 'ranking' | 'parabens' | 'aviso'; text: string; done: boolean }
+export type SocialProof = { id: string; influencerId?: string; date: string; image?: string; caption: string; approved: boolean; used: boolean }
+export type RoutineDay = { id: string; done: Record<string, boolean> }
 
 export type Application = { id: string; createdAt: string; data: Partial<Influencer> }
 

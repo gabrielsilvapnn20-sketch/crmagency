@@ -6,13 +6,17 @@ Feito com React + Vite + Tailwind. Os dados ficam no Supabase (nuvem, com login)
 
 ## Telas
 
-- **Início**: meta do mês com projeção, lucro real, caixa e ações do dia (cobrar print, pagar, lançar resultado, renovar, parar, avisar quem subiu de nível).
+- **Início**: meta do mês, lucro real, caixa, ações do dia geradas pelos dados e a rotina do dia (muda na segunda, quarta, sexta e no fim do mês).
+- **Agenda**: semana de stories em calendário. O botão *Montar semana* sugere quem chamar (Ouro e Fundadoras primeiro, respeitando o descanso de cada uma), agenda os dias e copia as propostas e os números.
+- **Rede**: parceiras esfriando, sem WhatsApp, listas de transmissão por nível, indicações e histórico de contatos.
+- **Conteúdo**: roteiros das campanhas (com retorno de cada um), calendário de posts da Comunidade, prova social e ideias.
+- **Prospecção**: perfis do Instagram da agência, contador de abordagens com limite diário e quem veio de cada perfil. Quando um perfil cai, mostra quem ficou sem WhatsApp.
+- **/kit**: Kit da Parceira, página pública com como funciona, exemplos, Clube, indicação, cadastro e termo de aceite.
 - **Parceiras**: tabela com lucro, ROI, custo por jogador e sinal de tendência. O perfil de cada uma tem gráfico de retorno por dia, rodadas editáveis, teto de cachê, onboarding e dados.
 - **Funil**: kanban por etapa, arrastando os cards.
 - **Rodadas**: lançamento rápido do faturamento e dos jogadores de cada dia de story.
 - **Financeiro**: resultado do mês (faturamento → custo do produto → cachês → custos → lucro → pró-labore), caixa diário e lucro por parceira.
 - **Ajustes**: margem, meta, lucro mínimo, modelos de mensagem, link do formulário e backup.
-- **/cadastro**: formulário público que a parceira preenche e que cai em Parceiras → Cadastros.
 
 ## Colocar no ar (Vercel, grátis)
 
@@ -32,6 +36,10 @@ Sem o Supabase o sistema funciona, mas os dados ficam só no navegador em que vo
    - `VITE_SUPABASE_ANON_KEY` = chave anon
 5. Faça um novo deploy, abra o site e crie sua conta na tela de login.
 6. Depois de criar sua conta, em **Authentication → Sign In / Providers**, desative *Allow new users to sign up*. Assim ninguém mais cria acesso ao seu CRM.
+
+## Atualizações
+
+Quando uma versão nova pedir mudanças no banco, rode de novo o `supabase/schema.sql` inteiro no SQL Editor. Ele pode ser rodado várias vezes sem apagar nada.
 
 ## Rodar no computador
 

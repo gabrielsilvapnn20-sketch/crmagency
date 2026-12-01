@@ -1,8 +1,24 @@
 import { create } from 'zustand'
 import * as be from './backend'
+import { emptyCollections, KINDS, type Collections, type Kind } from './backend'
 import { influencerStats, type InfluencerStats } from './metrics'
 import { todayISO, uid } from './format'
 import type { Application, Influencer, Movement, Post, Settings } from './types'
+
+export const DEFAULT_KIT: Settings['kit'] = {
+  title: 'Como funciona a parceria',
+  intro: 'Seja bem-vinda! Aqui está tudo o que você precisa saber para divulgar com a gente.',
+  steps: [
+    'Você posta stories nos dias combinados, sempre usando o seu link exclusivo.',
+    'No mesmo dia, você manda o print dos stories no WhatsApp.',
+    'O pagamento é no Pix: metade antes e metade depois do print.',
+    'Fale com você mesma na câmera e mostre o jogo: é isso que traz resultado.',
+  ],
+  payment: '50% antes de começar e 50% após o envio do print. Parceiras Ouro recebem 100% adiantado.',
+  examples: [],
+  terms: 'Ao aceitar, você concorda em postar nos dias combinados usando o seu link, enviar o print no mesmo dia, sinalizar #publi e devolver o valor adiantado caso a divulgação não aconteça.',
+  contact: '',
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   agency: 'Minha Agência',
@@ -12,20 +28,23 @@ export const DEFAULT_SETTINGS: Settings = {
   minRoi: 30,
   idleDays: 7,
   referralBonus: 20,
+  coldDays: 21,
+  restDays: 4,
   templates: {},
+  kit: DEFAULT_KIT,
 }
 
-type State = {
+type State = Collections & {
   ready: boolean
   error: string | null
-  influencers: Record<string, Influencer>
-  posts: Record<string, Post>
-  movements: Record<string, Movement>
   settings: Settings
   applications: Application[]
   toast: string | null
   load: () => Promise<void>
   notify: (t: string) => void
+  put: <K extends Kind>(kind: K, rec: Collections[K][string]) => Promise<void>
+  patch: <K extends Kind>(kind: K, id: string, p: Partial<Collections[K][string]>) => Promise<void>
+  del: (kind: Kind, id: string) => Promise<void>
   upsertInfluencer: (i: Partial<Influencer> & { handle: string }) => Promise<string>
   patchInfluencer: (id: string, p: Partial<Influencer>) => Promise<void>
   deleteInfluencer: (id: string) => Promise<void>
@@ -34,6 +53,7 @@ type State = {
   deletePost: (id: string) => Promise<void>
   addMovement: (m: Omit<Movement, 'id'>) => Promise<void>
   deleteMovement: (id: string) => Promise<void>
+  logContact: (influencerId: string, note: string, outcome: 'respondeu' | 'sem-resposta' | 'aceitou' | 'recusou') => Promise<void>
   saveSettings: (s: Partial<Settings>) => Promise<void>
   refreshApplications: () => Promise<void>
   approveApplication: (a: Application) => Promise<string>
@@ -42,135 +62,141 @@ type State = {
   importData: (json: string) => Promise<void>
 }
 
-const handleErr = (get: () => State) => (e: unknown) => get().notify('Não foi possível salvar: ' + ((e as Error)?.message || 'erro'))
-
-export const useStore = create<State>((set, get) => ({
-  ready: false,
-  error: null,
-  influencers: {},
-  posts: {},
-  movements: {},
-  settings: DEFAULT_SETTINGS,
-  applications: [],
-  toast: null,
-
-  load: async () => {
-    try {
-      const s = await be.loadAll()
-      set({ influencers: { ...s.influencers }, posts: { ...s.posts }, movements: { ...s.movements }, settings: { ...DEFAULT_SETTINGS, ...(s.settings || {}) }, ready: true, error: null })
-      get().refreshApplications()
-    } catch (e) {
-      set({ ready: true, error: (e as Error).message })
-    }
-  },
-
-  notify: (t) => {
-    set({ toast: t })
-    setTimeout(() => get().toast === t && set({ toast: null }), 2600)
-  },
-
-  upsertInfluencer: async (data) => {
-    const id = data.id || uid()
-    const handle = data.handle.startsWith('@') ? data.handle.trim() : '@' + data.handle.trim()
-    const defaults = { status: 'respondeu' as const, createdAt: todayISO(), statusSince: todayISO(), checklist: {} }
-    const rec = { ...defaults, ...get().influencers[id], ...data, handle, id } as Influencer
-    set({ influencers: { ...get().influencers, [id]: rec } })
-    await be.save('influencers', rec).catch(handleErr(get))
-    return id
-  },
-
-  patchInfluencer: async (id, p) => {
-    const cur = get().influencers[id]
+export const useStore = create<State>((set, get) => {
+  const fail = (e: unknown) => get().notify('Não foi possível salvar: ' + ((e as Error)?.message || 'erro'))
+  const put: State['put'] = async (kind, rec) => {
+    set({ [kind]: { ...get()[kind], [rec.id]: rec } } as Partial<State>)
+    await be.save(kind, rec).catch(fail)
+  }
+  const patch: State['patch'] = async (kind, id, p) => {
+    const cur = get()[kind][id]
     if (!cur) return
-    const rec = { ...cur, ...p }
-    if (p.status && p.status !== cur.status) rec.statusSince = todayISO()
-    if (p.handle && !p.handle.startsWith('@')) rec.handle = '@' + p.handle.trim()
-    set({ influencers: { ...get().influencers, [id]: rec } })
-    await be.save('influencers', rec).catch(handleErr(get))
-  },
+    await put(kind, { ...cur, ...p } as never)
+  }
+  const del: State['del'] = async (kind, id) => {
+    const { [id]: _, ...rest } = get()[kind] as Record<string, unknown>
+    set({ [kind]: rest } as Partial<State>)
+    await be.remove(kind, id).catch(fail)
+  }
 
-  deleteInfluencer: async (id) => {
-    const { [id]: _, ...rest } = get().influencers
-    const posts = Object.values(get().posts).filter((p) => p.influencerId === id)
-    const ps = { ...get().posts }
-    posts.forEach((p) => delete ps[p.id])
-    set({ influencers: rest, posts: ps })
-    await be.remove('influencers', id).catch(handleErr(get))
-    for (const p of posts) await be.remove('posts', p.id).catch(handleErr(get))
-  },
+  return {
+    ...emptyCollections(),
+    ready: false,
+    error: null,
+    settings: DEFAULT_SETTINGS,
+    applications: [],
+    toast: null,
+    put,
+    patch,
+    del,
 
-  addPosts: async (list) => {
-    const recs = list.map((p) => ({ ...p, id: uid() }))
-    const ps = { ...get().posts }
-    recs.forEach((r) => (ps[r.id] = r))
-    set({ posts: ps })
-    for (const r of recs) await be.save('posts', r).catch(handleErr(get))
-  },
+    load: async () => {
+      try {
+        const s = await be.loadAll()
+        const cols = Object.fromEntries(KINDS.map((k) => [k, { ...(s[k] || {}) }])) as unknown as Collections
+        const st = { ...DEFAULT_SETTINGS, ...(s.settings || {}) }
+        st.kit = { ...DEFAULT_KIT, ...(s.settings?.kit || {}) }
+        set({ ...cols, settings: st, ready: true, error: null })
+        get().refreshApplications()
+      } catch (e) {
+        set({ ready: true, error: (e as Error).message })
+      }
+    },
 
-  patchPost: async (id, p) => {
-    const cur = get().posts[id]
-    if (!cur) return
-    const rec = { ...cur, ...p }
-    set({ posts: { ...get().posts, [id]: rec } })
-    await be.save('posts', rec).catch(handleErr(get))
-  },
+    notify: (t) => {
+      set({ toast: t })
+      setTimeout(() => get().toast === t && set({ toast: null }), 2600)
+    },
 
-  deletePost: async (id) => {
-    const { [id]: _, ...rest } = get().posts
-    set({ posts: rest })
-    await be.remove('posts', id).catch(handleErr(get))
-  },
+    upsertInfluencer: async (data) => {
+      const id = data.id || uid()
+      const handle = data.handle.startsWith('@') ? data.handle.trim() : '@' + data.handle.trim()
+      const defaults = { status: 'respondeu' as const, createdAt: todayISO(), statusSince: todayISO(), lastContact: todayISO(), checklist: {} }
+      await put('influencers', { ...defaults, ...get().influencers[id], ...data, handle, id } as Influencer)
+      return id
+    },
 
-  addMovement: async (m) => {
-    const rec = { ...m, id: uid() }
-    set({ movements: { ...get().movements, [rec.id]: rec } })
-    await be.save('movements', rec).catch(handleErr(get))
-  },
+    patchInfluencer: async (id, p) => {
+      const cur = get().influencers[id]
+      if (!cur) return
+      const rec = { ...cur, ...p }
+      if (p.status && p.status !== cur.status) rec.statusSince = todayISO()
+      if (p.handle && !p.handle.startsWith('@')) rec.handle = '@' + p.handle.trim()
+      await put('influencers', rec)
+    },
 
-  deleteMovement: async (id) => {
-    const { [id]: _, ...rest } = get().movements
-    set({ movements: rest })
-    await be.remove('movements', id).catch(handleErr(get))
-  },
+    deleteInfluencer: async (id) => {
+      const posts = Object.values(get().posts).filter((p) => p.influencerId === id)
+      const contacts = Object.values(get().contacts).filter((c) => c.influencerId === id)
+      await del('influencers', id)
+      for (const p of posts) await del('posts', p.id)
+      for (const c of contacts) await del('contacts', c.id)
+    },
 
-  saveSettings: async (p) => {
-    const s = { ...get().settings, ...p }
-    set({ settings: s })
-    await be.saveSettings(s).catch(handleErr(get))
-  },
+    addPosts: async (list) => { for (const p of list) await put('posts', { ...p, id: uid() }) },
+    patchPost: (id, p) => patch('posts', id, p),
+    deletePost: (id) => del('posts', id),
+    addMovement: (m) => put('movements', { ...m, id: uid() }),
+    deleteMovement: (id) => del('movements', id),
 
-  refreshApplications: async () => set({ applications: await be.listApplications() }),
+    logContact: async (influencerId, note, outcome) => {
+      await put('contacts', { id: uid(), influencerId, date: todayISO(), note, outcome })
+      await get().patchInfluencer(influencerId, { lastContact: todayISO() })
+    },
 
-  approveApplication: async (a) => {
-    const id = await get().upsertInfluencer({ ...a.data, handle: a.data.handle || '@sem-arroba', status: 'onboarding', checklist: { dados: true } })
-    await be.deleteApplication(a.id)
-    set({ applications: get().applications.filter((x) => x.id !== a.id) })
-    return id
-  },
+    saveSettings: async (p) => {
+      const s = { ...get().settings, ...p }
+      set({ settings: s })
+      await be.saveSettings(s).catch(fail)
+    },
 
-  dismissApplication: async (id) => {
-    await be.deleteApplication(id)
-    set({ applications: get().applications.filter((x) => x.id !== id) })
-  },
+    refreshApplications: async () => set({ applications: await be.listApplications() }),
 
-  exportData: () => {
-    const { influencers, posts, movements, settings } = get()
-    return JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), influencers, posts, movements, settings }, null, 1)
-  },
+    approveApplication: async (a) => {
+      const existing = Object.values(get().influencers).find((i) => i.handle.toLowerCase() === (a.data.handle || '').toLowerCase())
+      const accepted = (a.data as { accepted?: boolean }).accepted
+      const { accepted: _a, ...data } = a.data as Partial<Influencer> & { accepted?: boolean }
+      const id = await get().upsertInfluencer({
+        ...existing,
+        ...data,
+        id: existing?.id,
+        handle: data.handle || '@sem-arroba',
+        status: existing && existing.status !== 'respondeu' && existing.status !== 'negociando' ? existing.status : 'onboarding',
+        checklist: { ...(existing?.checklist || {}), dados: true, ...(accepted ? { aceite: true } : {}) },
+      })
+      await be.deleteApplication(a.id)
+      set({ applications: get().applications.filter((x) => x.id !== a.id) })
+      return id
+    },
 
-  importData: async (json) => {
-    const d = JSON.parse(json)
-    if (!d || typeof d !== 'object' || !d.influencers) throw new Error('Arquivo inválido')
-    const snap = { influencers: d.influencers || {}, posts: d.posts || {}, movements: d.movements || {}, settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) } }
-    await be.replaceAll(snap)
-    set({ ...snap })
-  },
-}))
+    dismissApplication: async (id) => {
+      await be.deleteApplication(id)
+      set({ applications: get().applications.filter((x) => x.id !== id) })
+    },
 
-/* Estatísticas derivadas, memorizadas por referência das coleções */
+    exportData: () => {
+      const s = get()
+      return JSON.stringify({ version: 3, exportedAt: new Date().toISOString(), ...Object.fromEntries(KINDS.map((k) => [k, s[k]])), settings: s.settings }, null, 1)
+    },
+
+    importData: async (json) => {
+      const d = JSON.parse(json)
+      if (!d || typeof d !== 'object' || !d.influencers) throw new Error('Arquivo inválido')
+      const cols = Object.fromEntries(KINDS.map((k) => [k, d[k] || {}])) as unknown as Collections
+      const settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}), kit: { ...DEFAULT_KIT, ...(d.settings?.kit || {}) } }
+      await be.replaceAll({ ...cols, settings })
+      set({ ...cols, settings })
+    },
+  }
+})
+
+/* Estatísticas derivadas, recalculadas só quando os dados mudam */
 let memo: { key: unknown[]; value: Record<string, InfluencerStats> } | null = null
 export function useAllStats() {
-  const { influencers, posts, movements, settings } = useStore()
+  const influencers = useStore((s) => s.influencers)
+  const posts = useStore((s) => s.posts)
+  const movements = useStore((s) => s.movements)
+  const settings = useStore((s) => s.settings)
   const key = [influencers, posts, movements, settings]
   if (!memo || memo.key.some((k, i) => k !== key[i])) {
     const ps = Object.values(posts)
