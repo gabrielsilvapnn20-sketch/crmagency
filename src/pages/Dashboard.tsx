@@ -152,7 +152,7 @@ export default function Dashboard() {
           )}
         </Card>
 
-        <div className="grid gap-4 content-start">
+        <div className="grid grid-cols-1 gap-4 content-start min-w-0">
           <Routine />
           <Card>
             <CardHeader title="Faturamento x cachê" sub={monthLabel(ym)} />

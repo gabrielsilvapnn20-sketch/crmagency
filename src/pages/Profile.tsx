@@ -46,7 +46,7 @@ export function PostRow({ p, showName }: { p: Post; showName?: boolean }) {
       {showName && <td className="px-3"><Link to={'/parceiras/' + p.influencerId} className="font-medium hover:underline whitespace-nowrap">{influencers[p.influencerId]?.handle || '—'}</Link></td>}
       <td className="px-3">{numField('amount')}</td>
       <td className="px-3">
-        <Select value={p.paidPct} onChange={(e) => patchPost(p.id, { paidPct: Number(e.target.value) as 0 | 50 | 100 })} className="h-8 w-[84px] !px-2 !pr-6 text-[13px]">
+        <Select value={p.paidPct} onChange={(e) => patchPost(p.id, { paidPct: Number(e.target.value) as 0 | 50 | 100 })} className="h-8 w-[92px] !px-2 !pr-6 text-[13px]">
           <option value={0}>0%</option><option value={50}>50%</option><option value={100}>100%</option>
         </Select>
       </td>
@@ -186,8 +186,12 @@ export default function Profile() {
         </div>
       )}
 
+      <Card className="mb-4">
+        <CardHeader title="Rodadas" sub="Edite direto na tabela: faturamento, jogadores, entrega, link do story e pagamento" right={<Button size="sm" onClick={() => ui.open('round', i.id)}><Plus size={14} />Rodada</Button>} />
+        <PostsTable posts={posts} empty={<Empty title="Nenhum dia de story" />} />
+      </Card>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="grid gap-4 content-start">
+        <div className="grid grid-cols-1 gap-4 content-start min-w-0">
           <Card>
             <CardHeader title="Retorno por dia" sub="Faturamento do link (barras) e cachê pago (linha)" />
             {chart.length ? (
@@ -206,13 +210,6 @@ export default function Profile() {
             ) : <Empty title="Sem rodadas ainda" text="Crie a primeira rodada para acompanhar o retorno dia a dia." />}
           </Card>
           <Card>
-            <CardHeader title="Rodadas" sub="Edite direto na tabela: faturamento, jogadores, entrega, link do story e pagamento" right={<Button size="sm" onClick={() => ui.open('round', i.id)}><Plus size={14} />Rodada</Button>} />
-            <PostsTable posts={posts} empty={<Empty title="Nenhum dia de story" />} />
-          </Card>
-        </div>
-
-        <div className="grid gap-4 content-start">
-          <Card>
             <CardHeader title="Relacionamento" sub={`Último contato ${daysAgoLabel(i.lastContact || i.createdAt)}`} right={<Button size="sm" variant="primary" onClick={() => setContact(true)}>Registrar contato</Button>} />
             {myContacts.length ? (
               <ul className="px-5 pb-4 grid gap-2">
@@ -222,6 +219,15 @@ export default function Profile() {
               </ul>
             ) : <p className="px-5 pb-4 text-[13px] text-muted">Nenhum contato registrado. Registre quando chamar ela para uma rodada ou só para manter a relação.</p>}
           </Card>
+          <Card>
+            <CardHeader title="Anotações" />
+            <div className="px-5 pb-5">
+              <Textarea key={i.notes} defaultValue={i.notes} rows={4} placeholder="Melhor horário, como ela fala, combinados, problemas…" onBlur={(e) => e.target.value !== (i.notes || '') && patchInfluencer(i.id, { notes: e.target.value })} />
+            </div>
+          </Card>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 content-start min-w-0">
           <Card>
             <CardHeader title="Onboarding" sub={`${done} de ${CHECKLIST.length} etapas`} />
             <ul className="px-3 pb-3">
@@ -238,12 +244,6 @@ export default function Profile() {
           <Card>
             <CardHeader title="Dados" sub="Salva ao sair do campo" />
             <DataForm i={i} />
-          </Card>
-          <Card>
-            <CardHeader title="Anotações" />
-            <div className="px-5 pb-5">
-              <Textarea key={i.notes} defaultValue={i.notes} rows={4} placeholder="Melhor horário, como ela fala, combinados, problemas…" onBlur={(e) => e.target.value !== (i.notes || '') && patchInfluencer(i.id, { notes: e.target.value })} />
-            </div>
           </Card>
           <div className="flex justify-end">
             {del
