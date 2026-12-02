@@ -109,5 +109,6 @@ export type Application = { id: string; createdAt: string; data: Partial<Influen
 export type Level = 'ouro' | 'prata' | 'nova' | 'risco' | 'bloqueada'
 
 export const OUT_CATEGORIES = ['Mimo', 'Bônus de indicação', 'Ferramentas', 'Contador e impostos', 'Retirada (pró-labore)', 'Outros'] as const
-export const IN_CATEGORIES = ['Saque do painel', 'Aporte', 'Outros'] as const
+export const DIRECT_CATEGORY = 'Faturamento do meu link'
+export const IN_CATEGORIES = [DIRECT_CATEGORY, 'Saque do painel', 'Aporte', 'Outros'] as const
 export const INFLUENCER_COST = ['Mimo', 'Bônus de indicação']

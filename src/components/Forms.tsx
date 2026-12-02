@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { addDays, brl, num, todayISO } from '../lib/format'
+import { addDays, brl, num, todayISO, uid } from '../lib/format'
 import { useAllStats, useStore } from '../lib/store'
-import { IN_CATEGORIES, OUT_CATEGORIES, STATUSES, type Status } from '../lib/types'
+import { DIRECT_CATEGORY, IN_CATEGORIES, OUT_CATEGORIES, STATUSES, type Status } from '../lib/types'
 import { Button, Field, Input, Modal, Select } from './ui'
 
 export function NewInfluencerModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated?: (id: string) => void }) {
@@ -115,7 +115,7 @@ export function NewRoundModal({ open, onClose, influencerId, start: startDay }: 
 }
 
 export function MovementModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { addMovement, influencers } = useStore()
+  const { addMovement, influencers, put, notify } = useStore()
   const [type, setType] = useState<'in' | 'out'>('out')
   const [cat, setCat] = useState<string>(OUT_CATEGORIES[0])
   const [amount, setAmount] = useState('')
@@ -126,7 +126,10 @@ export function MovementModal({ open, onClose }: { open: boolean; onClose: () =>
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!num(amount)) return
-    await addMovement({ type, category: cat, amount: num(amount), date, description: desc || undefined, influencerId: inf || undefined })
+    if (type === 'in' && cat === DIRECT_CATEGORY) {
+      await put('direct', { id: uid(), date, amount: num(amount), description: desc || undefined })
+      notify('Lançado em Faturamento do seu link')
+    } else await addMovement({ type, category: cat, amount: num(amount), date, description: desc || undefined, influencerId: inf || undefined })
     setAmount(''); setDesc(''); setInf('')
     onClose()
   }
@@ -138,7 +141,7 @@ export function MovementModal({ open, onClose }: { open: boolean; onClose: () =>
             <option value="out">Saída</option><option value="in">Entrada</option>
           </Select>
         </Field>
-        <Field label="Categoria"><Select value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c}>{c}</option>)}</Select></Field>
+        <Field label="Categoria" hint={type === 'in' ? (cat === DIRECT_CATEGORY ? 'Conta na meta e no lucro (com a sua margem).' : 'Só entra no caixa, não conta como faturamento.') : undefined}><Select value={cat} onChange={(e) => setCat(e.target.value)}>{cats.map((c) => <option key={c}>{c}</option>)}</Select></Field>
         <Field label="Valor (R$)"><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required autoFocus /></Field>
         <Field label="Data"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         {type === 'out' && (cat === 'Mimo' || cat === 'Bônus de indicação') && (

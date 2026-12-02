@@ -112,6 +112,7 @@ export default function Dashboard() {
             <span className="num text-4xl font-semibold tracking-tight">{brl(m.revenue)}</span>
             <span className="text-muted num">de {brl(settings.monthlyGoal)}</span>
           </div>
+          {m.directRevenue > 0 && <p className="text-[12.5px] text-muted mt-1 num">{brl(m.partnerRevenue)} das parceiras + {brl(m.directRevenue)} do seu link</p>}
           <div className="mt-4"><Progress value={progress} /></div>
           <div className="grid grid-cols-3 gap-3 mt-4 text-[13px]">
             <div><div className="text-muted">Projeção do mês</div><div className="num font-semibold mt-0.5">{dayN > 1 ? brl(projection) : '—'}</div></div>
