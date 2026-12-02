@@ -1,11 +1,11 @@
 import { Cloud, Copy, Download, HardDrive, RotateCcw, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { copyText } from '../components/Copy'
-import { Button, Card, CardHeader, Field, Input, PageHeader, Textarea } from '../components/ui'
+import { Button, Card, CardHeader, Field, Input, PageHeader, Select, Textarea } from '../components/ui'
 import { cloud } from '../lib/backend'
 import { num, todayISO } from '../lib/format'
 import { useStore } from '../lib/store'
-import { TEMPLATES } from '../lib/templates'
+import { FOLDERS, TEMPLATES } from '../lib/templates'
 import type { Settings } from '../lib/types'
 
 function NumbersForm() {
@@ -14,12 +14,14 @@ function NumbersForm() {
   const set = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: k === 'agency' ? e.target.value : e.target.value })
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await saveSettings({ agency: String(f.agency).trim() || 'Minha Agência', openingBalance: num(f.openingBalance), monthlyGoal: num(f.monthlyGoal), margin: num(f.margin) || 90, minRoi: num(f.minRoi), idleDays: num(f.idleDays) || 7, referralBonus: num(f.referralBonus), coldDays: num(f.coldDays) || 21, restDays: num(f.restDays) || 4 })
+    await saveSettings({ agency: String(f.agency).trim() || 'Minha Agência', openingBalance: num(f.openingBalance), monthlyGoal: num(f.monthlyGoal), margin: num(f.margin) || 90, minRoi: num(f.minRoi), idleDays: num(f.idleDays) || 7, referralBonus: num(f.referralBonus), myName: String(f.myName || '').trim() || undefined, managerName: String(f.managerName || '').trim() || undefined, coldDays: num(f.coldDays) || 21, restDays: num(f.restDays) || 4 })
     notify('Ajustes salvos')
   }
   return (
     <form onSubmit={submit} className="grid sm:grid-cols-2 gap-4 px-5 pb-5">
       <Field label="Nome da agência"><Input value={f.agency} onChange={set('agency')} /></Field>
+      <Field label="Seu nome" hint="Usado nas mensagens: {meu_nome}"><Input value={f.myName || ''} onChange={set('myName')} /></Field>
+      <Field label="Nome do gerente" hint="Usado nas mensagens: {gerente}"><Input value={f.managerName || ''} onChange={set('managerName')} /></Field>
       <Field label="Saldo inicial do caixa (R$)" hint="Quanto tinha na conta quando começou a usar"><Input inputMode="decimal" value={f.openingBalance} onChange={set('openingBalance')} /></Field>
       <Field label="Meta mensal de faturamento (R$)"><Input inputMode="decimal" value={f.monthlyGoal} onChange={set('monthlyGoal')} /></Field>
       <Field label="Sua margem (%)" hint="Quanto do faturamento fica com você"><Input inputMode="decimal" value={f.margin} onChange={set('margin')} /></Field>
@@ -55,7 +57,7 @@ function KitEditor() {
         <div className="flex gap-2 mt-2"><Input value={ex.label} onChange={(e) => setEx({ ...ex, label: e.target.value })} placeholder="Nome" className="w-40" /><Input value={ex.url} onChange={(e) => setEx({ ...ex, url: e.target.value })} placeholder="https://…" /><Button onClick={() => { if (!ex.url.trim()) return; setK({ ...k, examples: [...k.examples, { label: ex.label.trim() || `Exemplo ${k.examples.length + 1}`, url: ex.url.trim() }] }); setEx({ label: '', url: '' }) }}>Adicionar</Button></div>
       </div>
       <Field label="Termo de aceite"><Textarea rows={4} value={k.terms} onChange={(e) => setK({ ...k, terms: e.target.value })} /></Field>
-      <div className="flex justify-end gap-2"><a href="/kit" target="_blank" rel="noreferrer"><Button>Ver como ela vê</Button></a><Button variant="primary" onClick={save}>Salvar kit</Button></div>
+      <div className="flex justify-end gap-2"><a href="/cola" target="_blank" rel="noreferrer"><Button>Imagem dos 3 stories</Button></a><a href="/kit" target="_blank" rel="noreferrer"><Button>Ver como ela vê</Button></a><Button variant="primary" onClick={save}>Salvar kit</Button></div>
     </div>
   )
 }
@@ -68,15 +70,25 @@ function Templates() {
   const [text, setText] = useState(current)
   const pick = (id: string) => { setSel(id); setText(settings.templates[id] ?? TEMPLATES.find((x) => x.id === id)!.text) }
   return (
-    <div className="grid md:grid-cols-[200px_minmax(0,1fr)] gap-4 px-5 pb-5">
-      <ul className="flex md:flex-col gap-1 overflow-x-auto">
-        {TEMPLATES.map((x) => (
-          <li key={x.id}><button onClick={() => pick(x.id)} className={`w-full text-left whitespace-nowrap rounded-lg px-3 py-2 text-[13.5px] ${sel === x.id ? 'bg-brand/10 text-fg font-medium' : 'text-muted hover:bg-raised hover:text-fg'}`}>{x.label}{settings.templates[x.id] != null && <span className="ml-1 text-brand">•</span>}</button></li>
-        ))}
-      </ul>
+    <div className="grid md:grid-cols-[230px_minmax(0,1fr)] gap-4 px-5 pb-5">
+      <div className="md:max-h-[420px] md:overflow-y-auto">
+        <Select value={sel} onChange={(e) => pick(e.target.value)} className="md:hidden">
+          {FOLDERS.map((f) => <optgroup key={f} label={f}>{TEMPLATES.filter((x) => x.folder === f).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</optgroup>)}
+        </Select>
+        <ul className="hidden md:block">
+          {FOLDERS.map((f) => (
+            <li key={f} className="mb-2">
+              <div className="px-3 pb-1 text-[11px] font-medium text-faint">{f}</div>
+              {TEMPLATES.filter((x) => x.folder === f).map((x) => (
+                <button key={x.id} onClick={() => pick(x.id)} className={`w-full text-left rounded-lg px-3 py-1.5 text-[13.5px] ${sel === x.id ? 'bg-brand/10 text-fg font-medium' : 'text-muted hover:bg-raised hover:text-fg'}`}>{x.label}{settings.templates[x.id] != null && <span className="ml-1 text-brand">•</span>}</button>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="grid gap-3">
         <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={12} className="font-mono text-[13px]" />
-        <p className="text-[12.5px] text-muted">Campos automáticos: {'{nome} {arroba} {valor} {dias} {link} {agencia} {bonus} {nivel} {beneficio}'}</p>
+        <p className="text-[12.5px] text-muted">Campos automáticos: {'{nome} {arroba} {valor} {sinal} {data} {jogadores} {link} {kit} {agencia} {meu_nome} {gerente} {bonus}'}. {'{data}'} usa os próximos dias agendados dela; {'{jogadores}'} usa a última rodada.</p>
         <div className="flex justify-end gap-2">
           {settings.templates[sel] != null && <Button variant="ghost" onClick={async () => { const { [sel]: _, ...rest } = settings.templates; await saveSettings({ templates: rest }); setText(t.text); notify('Modelo original restaurado') }}><RotateCcw size={15} />Original</Button>}
           <Button variant="primary" disabled={text === current} onClick={async () => { await saveSettings({ templates: { ...settings.templates, [sel]: text } }); notify('Modelo salvo') }}>Salvar modelo</Button>
@@ -101,7 +113,7 @@ export default function SettingsPage() {
     <div className="rise grid gap-4">
       <PageHeader title="Ajustes" />
       <Card><CardHeader title="Números da operação" sub="Usados em todos os cálculos de lucro, meta e teto de cachê" /><NumbersForm /></Card>
-      <Card><CardHeader title="Kit da Parceira" sub="A página que você manda depois de fechar: como funciona, exemplos, Clube, indicação, cadastro e termo. Tudo em um link." /><KitEditor /></Card>
+      <Card><CardHeader title="Kit da Parceira" sub="A página que você manda na chegada: como funciona, como postar, exemplos, cadastro e termo. Tudo em um link." /><KitEditor /></Card>
       <Card><CardHeader title="Modelos de mensagem" sub="Escreva do seu jeito. Os campos entre chaves são preenchidos com os dados da parceira." /><Templates /></Card>
       <div className="grid gap-4 md:grid-cols-2">
         <Card>

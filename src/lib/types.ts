@@ -13,9 +13,9 @@ export const CHECKLIST = [
   { id: 'whatsapp', label: 'Grupo no WhatsApp criado' },
   { id: 'dados', label: 'Dados e Pix recebidos' },
   { id: 'link', label: 'Link próprio criado' },
-  { id: 'clube', label: 'Clube explicado' },
-  { id: 'aceite', label: 'Termo aceito' },
-  { id: 'exemplos', label: 'Exemplos de vídeo enviados' },
+  { id: 'audio', label: 'Áudio de boas-vindas enviado' },
+  { id: 'aceite', label: 'Termo aceito e sinal pago' },
+  { id: 'exemplos', label: 'Roteiro e exemplo enviados' },
 ] as const
 
 export type Influencer = {
@@ -77,6 +77,8 @@ export type Settings = {
   minRoi: number
   idleDays: number
   referralBonus: number
+  myName?: string
+  managerName?: string
   coldDays: number
   restDays: number
   templates: Record<string, string>

@@ -23,8 +23,8 @@ export default function Rounds() {
       <PageHeader title="Rodadas" sub="Cada linha é um dia de story. Lance o resultado do painel todo dia." actions={<Button variant="primary" onClick={() => ui.open('round')}><Plus size={16} />Nova rodada</Button>} />
 
       <Card className="mb-4">
-        <CardHeader title="Para resolver" sub="Dias que já aconteceram e ainda falta resultado, print ou pagamento" right={pending.length > 0 && <span className="num text-[13px] text-muted">{pending.length}</span>} />
-        <PostsTable posts={pending} showName empty={<Empty icon={<CheckCircle2 size={20} />} title="Tudo lançado" text="Nenhum dia pendente de resultado, print ou pagamento." />} />
+        <CardHeader title="Para resolver" sub="Dias que já aconteceram e ainda falta resultado, link do story ou pagamento" right={pending.length > 0 && <span className="num text-[13px] text-muted">{pending.length}</span>} />
+        <PostsTable posts={pending} showName empty={<Empty icon={<CheckCircle2 size={20} />} title="Tudo lançado" text="Nenhum dia pendente de resultado, link ou pagamento." />} />
       </Card>
 
       {upcoming.length > 0 && (

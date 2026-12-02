@@ -1,5 +1,5 @@
-import clsx from 'clsx'
-import { CheckCircle2, Crown, Gift, PlayCircle, Sparkles, Star } from 'lucide-react'
+import { CheckCircle2, PlayCircle } from 'lucide-react'
+import StorySequence from '../components/StorySequence'
 import { useEffect, useState } from 'react'
 import { Button, Field, Input } from '../components/ui'
 import { cloud, loadPublicKit, submitApplication } from '../lib/backend'
@@ -8,12 +8,6 @@ import { DEFAULT_KIT } from '../lib/store'
 import type { Kit } from '../lib/types'
 
 type PublicKit = Kit & { agency?: string; bonus?: number }
-
-const LEVELS = [
-  { icon: Sparkles, name: 'Nova', color: 'text-brand bg-brand/10', text: 'Quando você entra. Fazemos os primeiros dias de divulgação juntas.' },
-  { icon: Star, name: 'Prata', color: 'text-silver bg-silver/15', text: 'Seus stories trouxeram resultado: você passa a ser chamada para as rodadas.' },
-  { icon: Crown, name: 'Ouro', color: 'text-gold bg-gold/15', text: 'Entrega sempre certinho e traz resultado: recebe 100% adiantado, é chamada primeiro e ganha presentes.' },
-]
 
 function Section({ n, title, children }: { n?: number; title: string; children: React.ReactNode }) {
   return (
@@ -41,7 +35,7 @@ export default function Signup() {
     } catch { setState('error') }
   }
   if (!kit) return <div className="h-full grid place-items-center text-muted text-sm">Carregando…</div>
-  const agency = kit.agency || 'nossa agência'
+  const agency = kit.agency || ''
 
   return (
     <div className="min-h-full glow">
@@ -61,9 +55,15 @@ export default function Signup() {
           <div className="mt-4 rounded-xl bg-money/10 border border-money/25 p-3.5 text-[14.5px]"><span className="font-semibold text-money">Pagamento: </span>{kit.payment}</div>
         </Section>
 
+        <Section n={2} title="Como postar">
+          <p className="text-[14.5px] text-muted mb-4">No dia combinado são 3 stories, nessa ordem. Fale do seu jeito: quem fala na câmera traz mais resultado.</p>
+          <StorySequence />
+          <p className="text-[14px] mt-4 rounded-xl bg-raised/70 p-3.5"><span className="font-medium">Depois de postar:</span> <span className="text-muted">mande o link do story no grupo (compartilhar → copiar link). Coloque #publi e nunca prometa ganho.</span></p>
+        </Section>
+
         {kit.examples.length > 0 && (
-          <Section n={2} title="Exemplos do que postar">
-            <p className="text-[14.5px] text-muted mb-3">Assista e se inspire, mas fale do seu jeito. Quem fala na câmera e mostra o jogo traz mais resultado.</p>
+          <Section n={3} title="Exemplos reais">
+            <p className="text-[14.5px] text-muted mb-3">Stories de parceiras que deram resultado. Use como referência, não precisa copiar.</p>
             <div className="grid sm:grid-cols-2 gap-2.5">
               {kit.examples.map((e, k) => /\.(mp4|webm|mov)(\?|$)/i.test(e.url)
                 ? <video key={k} src={e.url} controls playsInline className="w-full rounded-xl bg-black aspect-[9/16] object-cover" />
@@ -71,21 +71,6 @@ export default function Signup() {
             </div>
           </Section>
         )}
-
-        <Section n={kit.examples.length ? 3 : 2} title={`Clube de Parceiras ${kit.agency || ''}`.trim()}>
-          <p className="text-[14.5px] text-muted mb-4">Toda parceira começa como Nova. Quanto melhor você divulga, mais você sobe e mais benefícios ganha.</p>
-          <div className="grid sm:grid-cols-3 gap-2.5">
-            {LEVELS.map((l) => (
-              <div key={l.name} className="rounded-xl border border-line p-4">
-                <span className={clsx('grid place-items-center size-9 rounded-lg', l.color)}><l.icon size={18} /></span>
-                <div className="font-semibold mt-3">{l.name}</div>
-                <p className="text-[13.5px] text-muted mt-1 leading-relaxed">{l.text}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-[14px] mt-4"><span className="font-medium">Para subir:</span> <span className="text-muted">postar nos dias combinados, mandar o print e divulgar com vontade.</span></p>
-          <div className="mt-4 flex items-start gap-3 rounded-xl bg-brand/10 border border-brand/25 p-3.5 text-[14.5px]"><Gift className="text-brand shrink-0 mt-0.5" size={18} /><span>Indicou uma amiga influenciadora e ela fechou e divulgou? Você ganha <b>R$ {kit.bonus ?? 20}</b> por indicação.</span></div>
-        </Section>
 
         <Section n={kit.examples.length ? 4 : 3} title="Seu cadastro e o termo">
           {state === 'done' ? (

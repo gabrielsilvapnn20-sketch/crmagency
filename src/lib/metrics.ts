@@ -128,10 +128,10 @@ export function buildTasks(influencers: Influencer[], posts: Post[], statsById: 
   const name = (id: string) => influencers.find((i) => i.id === id)?.handle || 'Parceira'
   const t: Task[] = []
   if (applicationsCount) t.push({ key: 'apps', kind: 'application', title: `${applicationsCount} cadastro(s) novo(s) pelo formulário`, detail: 'Revise e aprove para entrar no funil', weight: 95 })
-  posts.filter((p) => p.date === today).forEach((p) => t.push({ key: 'b' + p.id, kind: 'briefing', influencerId: p.influencerId, postId: p.id, title: `${name(p.influencerId)} posta hoje`, detail: 'Envie o briefing e os exemplos', weight: 90 }))
-  posts.filter((p) => p.date < today && !p.proof).forEach((p) => t.push({ key: 'p' + p.id, kind: 'proof', influencerId: p.influencerId, postId: p.id, title: `Print pendente · ${name(p.influencerId)}`, detail: `Story de ${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`, weight: 80 }))
+  posts.filter((p) => p.date === today).forEach((p) => t.push({ key: 'b' + p.id, kind: 'briefing', influencerId: p.influencerId, postId: p.id, title: `${name(p.influencerId)} posta hoje`, detail: 'Lembrete da manhã e conferir o link', weight: 90 }))
+  posts.filter((p) => p.date < today && !p.proof).forEach((p) => t.push({ key: 'p' + p.id, kind: 'proof', influencerId: p.influencerId, postId: p.id, title: `Link do story pendente · ${name(p.influencerId)}`, detail: `Story de ${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`, weight: 80 }))
   posts.filter((p) => p.date < today && p.revenue == null).forEach((p) => t.push({ key: 'l' + p.id, kind: 'log', influencerId: p.influencerId, postId: p.id, title: `Lançar resultado · ${name(p.influencerId)}`, detail: `Faturamento e cadastros de ${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`, weight: 75 }))
-  posts.filter((p) => p.proof && p.paidPct < 100).forEach((p) => t.push({ key: 'y' + p.id, kind: 'pay', influencerId: p.influencerId, postId: p.id, title: `Pagar 2ª parcela · ${name(p.influencerId)}`, detail: `Print recebido · falta ${p.paidPct === 0 ? '100%' : '50%'}`, weight: 85 }))
+  posts.filter((p) => p.proof && p.paidPct < 100).forEach((p) => t.push({ key: 'y' + p.id, kind: 'pay', influencerId: p.influencerId, postId: p.id, title: `Pagar 2ª parcela · ${name(p.influencerId)}`, detail: `Link recebido · falta ${p.paidPct === 0 ? '100%' : '50%'}`, weight: 85 }))
   influencers.forEach((i) => {
     const st = statsById[i.id]
     if (!st || i.status === 'bloqueada') return
@@ -147,7 +147,7 @@ export function buildTasks(influencers: Influencer[], posts: Post[], statsById: 
     }
     const rank = { nova: 0, risco: 0, bloqueada: 0, prata: 1, ouro: 2 }
     if (!i.manualLevel && rank[st.level] > rank[i.announcedLevel || 'nova'])
-      t.push({ key: 'u' + i.id, kind: 'levelup', influencerId: i.id, title: `${i.handle} subiu para ${st.level === 'ouro' ? 'Ouro' : 'Prata'}`, detail: 'Avise e comemore no grupo', weight: 65 })
+      t.push({ key: 'u' + i.id, kind: 'levelup', influencerId: i.id, title: `${i.handle} virou ${st.level === 'ouro' ? 'Ouro' : 'Prata'}`, detail: st.level === 'ouro' ? 'Ofereça o pagamento adiantado' : 'Ofereça a agenda fixa', weight: 65 })
   })
   influencers.forEach((i) => {
     if (!i.referredBy || i.referralPaid) return

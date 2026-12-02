@@ -13,6 +13,7 @@ import Profile from './pages/Profile'
 import Rounds from './pages/Rounds'
 import SettingsPage from './pages/Settings'
 import Signup from './pages/Signup'
+import Cola from './pages/Cola'
 import Agenda from './pages/Agenda'
 import Content from './pages/Content'
 import Network from './pages/Network'
@@ -65,6 +66,7 @@ export default function App() {
       <Routes>
         <Route path="/cadastro" element={<Signup />} />
         <Route path="/kit" element={<Signup />} />
+        <Route path="/cola" element={<Cola />} />
         <Route path="/*" element={<Private />} />
       </Routes>
     </BrowserRouter>

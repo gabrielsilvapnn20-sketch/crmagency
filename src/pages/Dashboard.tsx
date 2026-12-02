@@ -72,7 +72,7 @@ export default function Dashboard() {
     const i = t.influencerId ? influencers[t.influencerId] : undefined
     switch (t.kind) {
       case 'briefing': return <><Button size="sm" onClick={() => nav('/parceiras/' + t.influencerId)}>Abrir</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { proof: true })}>Postou</Button></>
-      case 'proof': return <><Button size="sm" onClick={() => copy('print', i)}>Cobrar</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { proof: true })}>Recebi</Button></>
+      case 'proof': return <><Button size="sm" onClick={() => copy('cobrar_link', i)}>Cobrar</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { proof: true })}>Recebi</Button></>
       case 'pay': return <><Button size="sm" onClick={() => copy('pago', i)}>Copiar aviso</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { paidPct: 100 })}>Paguei</Button></>
       case 'log': return <Button size="sm" variant="primary" onClick={() => nav('/rodadas')}>Lançar</Button>
       case 'renew': return <><Button size="sm" onClick={() => copy('rodada', i)}>Copiar proposta</Button><Button size="sm" variant="primary" onClick={() => ui.open('round', t.influencerId)}>Criar rodada</Button></>
@@ -80,7 +80,7 @@ export default function Dashboard() {
       case 'onboarding': return <Button size="sm" onClick={() => nav('/parceiras/' + t.influencerId)}>Abrir</Button>
       case 'levelup': {
         const lvl = stats[t.influencerId!].level
-        return <><Button size="sm" onClick={() => copy('nivel', i, { nivel: lvl === 'ouro' ? 'Ouro' : 'Prata' })}>Copiar parabéns</Button><Button size="sm" variant="primary" onClick={() => patchInfluencer(t.influencerId!, { announcedLevel: lvl })}>Avisei</Button></>
+        return <><Button size="sm" onClick={() => copy(lvl === 'ouro' ? 'adiantado' : 'fixa', i)}>{lvl === 'ouro' ? 'Copiar: pagamento adiantado' : 'Copiar: agenda fixa'}</Button><Button size="sm" variant="primary" onClick={() => patchInfluencer(t.influencerId!, { announcedLevel: lvl })}>Avisei</Button></>
       }
       case 'application': return <Button size="sm" variant="primary" onClick={() => nav('/parceiras?aba=cadastros')}>Revisar</Button>
       case 'referral': return <Button size="sm" variant="primary" onClick={() => nav('/rede')}>Ver indicação</Button>

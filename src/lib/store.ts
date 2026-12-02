@@ -7,16 +7,16 @@ import type { Application, Influencer, Movement, Post, Settings } from './types'
 
 export const DEFAULT_KIT: Settings['kit'] = {
   title: 'Como funciona a parceria',
-  intro: 'Seja bem-vinda! Aqui está tudo o que você precisa saber para divulgar com a gente.',
+  intro: 'Que bom ter você com a gente. Aqui está tudo o que você precisa para a sua divulgação.',
   steps: [
-    'Você posta stories nos dias combinados, sempre usando o seu link exclusivo.',
-    'No mesmo dia, você manda o print dos stories no WhatsApp.',
-    'O pagamento é no Pix: metade antes e metade depois do print.',
-    'Fale com você mesma na câmera e mostre o jogo: é isso que traz resultado.',
+    'A gente combina com você os dias de postagem.',
+    'Na véspera você recebe o roteiro e um vídeo de exemplo.',
+    'No dia, você posta os stories usando o seu link exclusivo.',
+    'Depois de postar, manda o link do story no grupo.',
   ],
-  payment: '50% antes de começar e 50% após o envio do print. Parceiras Ouro recebem 100% adiantado.',
+  payment: 'Pix: metade quando você aceita o termo, metade quando manda o link do story.',
   examples: [],
-  terms: 'Ao aceitar, você concorda em postar nos dias combinados usando o seu link, enviar o print no mesmo dia, sinalizar #publi e devolver o valor adiantado caso a divulgação não aconteça.',
+  terms: 'Ao aceitar, você concorda em postar nos dias combinados usando o seu link exclusivo, sinalizar #publi, enviar o link do story no mesmo dia e devolver o sinal caso a divulgação não aconteça.',
   contact: '',
 }
 

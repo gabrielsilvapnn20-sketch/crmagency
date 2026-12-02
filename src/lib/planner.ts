@@ -54,10 +54,11 @@ export type RoutineItem = { key: string; label: string; hint?: string; to?: stri
 export function routineFor(date: string, ctx: { pendingProofs: number; pendingLogs: number; pendingPays: number; weekPlanned: boolean; isMonthEnd: boolean }): { title: string; items: RoutineItem[] } {
   const wd = (new Date(date + 'T12:00:00').getDay() + 6) % 7
   const items: RoutineItem[] = [
-    { key: 'prints', label: 'Cobrar prints de quem postou', hint: ctx.pendingProofs ? `${ctx.pendingProofs} pendente(s)` : 'nenhum pendente', to: '/rodadas', auto: ctx.pendingProofs === 0 },
+    { key: 'prints', label: 'Cobrar o link do story de quem postou', hint: ctx.pendingProofs ? `${ctx.pendingProofs} pendente(s)` : 'nenhum pendente', to: '/rodadas', auto: ctx.pendingProofs === 0 },
     { key: 'lancar', label: 'Lançar faturamento e jogadores de ontem', hint: ctx.pendingLogs ? `${ctx.pendingLogs} dia(s) sem resultado` : 'tudo lançado', to: '/rodadas', auto: ctx.pendingLogs === 0 },
-    { key: 'pagar', label: 'Pagar a 2ª parcela de quem mandou print', hint: ctx.pendingPays ? `${ctx.pendingPays} pagamento(s)` : 'nada a pagar', to: '/rodadas', auto: ctx.pendingPays === 0 },
-    { key: 'briefing', label: 'Mandar o roteiro para quem posta hoje', to: '/agenda' },
+    { key: 'pagar', label: 'Pagar o restante de quem mandou o link', hint: ctx.pendingPays ? `${ctx.pendingPays} pagamento(s)` : 'nada a pagar', to: '/rodadas', auto: ctx.pendingPays === 0 },
+    { key: 'briefing', label: 'Lembrete da manhã para quem posta hoje', to: '/agenda' },
+    { key: 'vespera', label: 'Mandar roteiro e exemplo para quem posta amanhã', to: '/agenda' },
     { key: 'abordagens', label: 'Registrar as abordagens do dia no perfil', to: '/prospeccao' },
   ]
   let title = 'Rotina de hoje'
@@ -76,7 +77,7 @@ export function routineFor(date: string, ctx: { pendingProofs: number; pendingLo
   if (wd === 6) items.push({ key: 'ideias', label: 'Anotar ideias de roteiro para a próxima semana', to: '/conteudo' })
   if (ctx.isMonthEnd) items.push(
     { key: 'fechar', label: 'Fechar o financeiro do mês', to: '/financeiro' },
-    { key: 'niveis', label: 'Anunciar quem subiu de nível', to: '/' },
+    { key: 'niveis', label: 'Oferecer as vantagens a quem subiu de nível', to: '/' },
     { key: 'mimo', label: 'Mandar o mimo para a 1ª do ranking', to: '/financeiro' },
     { key: 'backup', label: 'Baixar o backup', to: '/ajustes' },
   )

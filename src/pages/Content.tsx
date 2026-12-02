@@ -15,9 +15,9 @@ export function briefingText(c: Campaign, link?: string) {
     c.script && `\nO que falar:\n${c.script}`,
     c.dos && `\nFaça:\n${c.dos}`,
     c.donts && `\nNão faça:\n${c.donts}`,
-    `\nUse o seu link no adesivo de link${link ? `: ${link}` : ''} e coloque #publi.`,
+    `\nAdesivo de link com o seu link${link ? `: ${link}` : ''}. Coloque #publi e nunca prometa ganho.`,
     c.examples.length ? `\nExemplos:\n${c.examples.map((e) => `${e.label}: ${e.url}`).join('\n')}` : '',
-    '\nAssim que postar, me manda o print!',
+    '\nQuando postar, me manda o link do story aqui no grupo.',
   ].filter(Boolean).join('\n')
 }
 
@@ -117,7 +117,7 @@ function Community() {
       { date: days[2], type: 'prova', text: 'Olha o resultado dos stories dessa semana! Quem fala na câmera e mostra o jogo é quem mais traz gente.', done: false },
       { date: days[4], type: 'ranking', text: top.length ? `Ranking da semana passada:\n${top.join('\n')}\nParabéns, meninas!` : 'Ranking da semana: lance os resultados para gerar automaticamente.', done: false },
     ]
-    if (ups.length) list.push({ date: days[4], type: 'parabens', text: `Parabéns ${ups.map((i) => i.handle).join(', ')}! Subiram de nível no Clube de Parceiras ${settings.agency}.`, done: false })
+    if (ups.length) list.push({ date: days[4], type: 'parabens', text: `Destaques da semana: ${ups.map((i) => i.handle).join(', ')}. Resultado consistente e entrega em dia. Obrigado pela parceria.`, done: false })
     for (const p of list) await put('community', { ...p, id: uid() })
     notify('Sugestões da semana criadas')
   }

@@ -57,7 +57,7 @@ export function PostRow({ p, showName }: { p: Post; showName?: boolean }) {
           <option value="">—</option><option value="ok">No dia</option><option value="late">Atrasou</option><option value="missed">Faltou</option>
         </Select>
       </td>
-      <td className="px-3 text-center"><input type="checkbox" checked={p.proof} onChange={(e) => patchPost(p.id, { proof: e.target.checked })} className="size-4 accent-[rgb(var(--brand))] cursor-pointer" aria-label="Print recebido" /></td>
+      <td className="px-3 text-center"><input type="checkbox" checked={p.proof} onChange={(e) => patchPost(p.id, { proof: e.target.checked })} className="size-4 accent-[rgb(var(--brand))] cursor-pointer" aria-label="Link do story recebido" /></td>
       <td className={clsx('px-3 text-right num font-semibold whitespace-nowrap', l == null ? 'text-faint' : l >= 0 ? 'text-money' : 'text-danger')}>{l == null ? '—' : brl(l)}</td>
       <td className="px-3 text-right">
         {confirm
@@ -76,7 +76,7 @@ export function PostsTable({ posts, showName, empty }: { posts: Post[]; showName
         <thead>
           <tr className="text-[12px] text-muted text-left">
             <th className="font-medium px-4 py-2">Dia</th>{showName && <th className="font-medium px-3">Parceira</th>}
-            <th className="font-medium px-3">Cachê</th><th className="font-medium px-3">Pago</th><th className="font-medium px-3">Faturamento</th><th className="font-medium px-3">Jogadores</th><th className="font-medium px-3">Entrega</th><th className="font-medium px-3 text-center">Print</th><th className="font-medium px-3 text-right">Lucro</th><th />
+            <th className="font-medium px-3">Cachê</th><th className="font-medium px-3">Pago</th><th className="font-medium px-3">Faturamento</th><th className="font-medium px-3">Jogadores</th><th className="font-medium px-3">Entrega</th><th className="font-medium px-3 text-center">Link</th><th className="font-medium px-3 text-right">Lucro</th><th />
           </tr>
         </thead>
         <tbody className="divide-y divide-line border-t border-line">{posts.map((p) => <PostRow key={p.id} p={p} showName={showName} />)}</tbody>
@@ -164,7 +164,7 @@ export default function Profile() {
             </Select>
             {wa && <a href={wa} target="_blank" rel="noreferrer"><Button size="sm"><MessageCircle size={15} />WhatsApp</Button></a>}
             {ig && <a href={ig} target="_blank" rel="noreferrer"><Button size="sm"><AtSign size={15} />Instagram</Button></a>}
-            <MessageMenu influencer={i} extra={{ nivel: s.level === 'ouro' ? 'Ouro' : 'Prata' }} />
+            <MessageMenu influencer={i} />
             <Button size="sm" variant="primary" onClick={() => ui.open('round', i.id)}><Plus size={15} />Nova rodada</Button>
           </div>
         </div>
@@ -206,7 +206,7 @@ export default function Profile() {
             ) : <Empty title="Sem rodadas ainda" text="Crie a primeira rodada para acompanhar o retorno dia a dia." />}
           </Card>
           <Card>
-            <CardHeader title="Rodadas" sub="Edite direto na tabela: faturamento, jogadores, print e pagamento" right={<Button size="sm" onClick={() => ui.open('round', i.id)}><Plus size={14} />Rodada</Button>} />
+            <CardHeader title="Rodadas" sub="Edite direto na tabela: faturamento, jogadores, entrega, link do story e pagamento" right={<Button size="sm" onClick={() => ui.open('round', i.id)}><Plus size={14} />Rodada</Button>} />
             <PostsTable posts={posts} empty={<Empty title="Nenhum dia de story" />} />
           </Card>
         </div>

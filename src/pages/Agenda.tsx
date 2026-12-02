@@ -66,7 +66,7 @@ function PlanWeek({ open, onClose, week }: { open: boolean; onClose: () => void;
           {done.map((p) => { const i = influencers[p.id]; return (
             <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
               <Avatar name={i.handle} size={28} /><div className="min-w-0 flex-1"><div className="text-[14px] font-medium">{i.handle}</div><div className="text-[12.5px] text-muted">{p.dates.map(shortDate).join(', ')}</div></div>
-              <Button size="sm" onClick={() => copy('rodada', i, { dias: p.dates.length })}>Copiar proposta</Button>
+              <Button size="sm" onClick={() => copy('rodada', i)}>Copiar proposta</Button>
             </li>) })}
         </ul>
         <div className="flex justify-end gap-2 mt-4"><Button onClick={async () => notify((await copyText(nums)) ? 'Números copiados' : 'Não foi possível copiar')} disabled={!nums}><Copy size={15} />Copiar números</Button><Button variant="primary" onClick={() => { setDone(null); setPicked(null); onClose() }}>Concluir</Button></div>
@@ -163,7 +163,7 @@ export default function Agenda() {
                       </div>
                       {d <= today && (
                         <div className="flex gap-1 mt-1.5">
-                          <button onClick={() => patchPost(p.id, { proof: !p.proof })} className={clsx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px]', p.proof ? 'bg-money/10 text-money' : 'bg-warn/10 text-warn')}><Camera size={12} />{p.proof ? 'Print' : 'Sem print'}</button>
+                          <button onClick={() => patchPost(p.id, { proof: !p.proof })} className={clsx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px]', p.proof ? 'bg-money/10 text-money' : 'bg-warn/10 text-warn')}><Camera size={12} />{p.proof ? 'Link ok' : 'Sem link'}</button>
                           <button onClick={() => patchPost(p.id, { paidPct: 100 })} className={clsx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px]', p.paidPct === 100 ? 'bg-money/10 text-money' : 'bg-raised text-muted')}><Banknote size={12} />{p.paidPct}%</button>
                         </div>
                       )}
