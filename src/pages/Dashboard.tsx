@@ -7,7 +7,7 @@ import { useTemplate } from '../components/Copy'
 import { useUI } from '../components/Layout'
 import { Avatar, Badge, Button, Card, CardHeader, Empty, LevelBadge, Progress } from '../components/ui'
 import { brl, monthLabel, todayISO } from '../lib/format'
-import { buildTasks, cashBalance, monthSummary, overallRoas, type Task, type TaskKind } from '../lib/metrics'
+import { buildTasks, cashBalance, monthSummary, overallRoas, pending, type Task, type TaskKind } from '../lib/metrics'
 import { useAllStats, useStore } from '../lib/store'
 import { STATUSES } from '../lib/types'
 
@@ -50,6 +50,7 @@ export default function Dashboard() {
   const directRev = useStore((st) => st.direct)
   const m = monthSummary(ym, ps, Object.values(movements), settings, Object.values(directRev))
   const cash = cashBalance(ps, Object.values(movements), settings)
+  const pend = pending(ps, Object.values(movements), Object.values(directRev), settings)
   const roas = overallRoas(ps)
   const daysInMonth = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()
   const dayN = +today.slice(8, 10)
@@ -122,8 +123,8 @@ export default function Dashboard() {
           <p className="text-[12px] text-faint mt-3">Baseado no seu retorno médio de {(roas || 2.5).toFixed(1).replace('.', ',')}× o cachê{roas ? '' : ' (estimado até haver dados)'}.</p>
         </Card>
         <div className="grid grid-cols-2 gap-4">
-          <Kpi label="Lucro real do mês" value={brl(m.profit)} tone={m.profit >= 0 ? 'money' : 'danger'} sub={`só os seus ${settings.margin}%, menos cachês e custos`} />
-          <Kpi label="Caixa" value={brl(cash)} tone={cash < 0 ? 'danger' : undefined} sub="disponível agora" />
+          <Kpi label="Lucro real do mês" value={brl(m.profit)} tone={m.profit >= 0 ? 'money' : 'danger'} sub={`seus ${settings.margin}% menos cachês e custos${m.scheduledFees ? ` · ${brl(m.scheduledFees)} de cachês de hoje/agendados ainda fora da conta` : ''}`} />
+          <Kpi label="Caixa (na conta)" value={brl(cash)} tone={cash < 0 ? 'danger' : undefined} sub={<><span className="block">No painel para sacar: <b className="num text-fg">{brl(pend.inPanel)}</b></span><span className="block">A pagar às parceiras: <b className="num text-fg">{brl(pend.owed)}</b></span></>} />
           <Kpi label="Retorno por R$1" value={m.roas ? `R$ ${m.roas.toFixed(2).replace('.', ',')}` : '—'} sub="faturamento ÷ cachê no mês" />
           <Kpi label="Jogadores novos" value={String(m.signups)} sub={m.partnerSignups ? `${brl(m.fees / m.partnerSignups, true)} por cadastro das parceiras` : 'lance os cadastros'} />
         </div>

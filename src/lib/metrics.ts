@@ -100,7 +100,10 @@ export function monthSummary(ym: string, posts: Post[], movements: Movement[], s
   const directRevenue = dr.reduce((t, d) => t + d.amount, 0)
   const revenue = partnerRevenue + directRevenue
   const productCost = revenue * (1 - m)
-  const fees = ps.reduce((t, p) => t + p.amount, 0)
+  const today = todayISO()
+  const done = ps.filter((p) => p.revenue != null || p.date < today)
+  const fees = done.reduce((t, p) => t + p.amount, 0)
+  const scheduledFees = ps.filter((p) => !(p.revenue != null || p.date < today)).reduce((t, p) => t + p.amount, 0)
   const extras = mv.filter((x) => x.type === 'out' && INFLUENCER_COST.includes(x.category)).reduce((t, x) => t + x.amount, 0)
   const withdrawals = mv.filter((x) => x.type === 'out' && x.category === 'Retirada (pró-labore)').reduce((t, x) => t + x.amount, 0)
   const fixed = mv.filter((x) => x.type === 'out' && !INFLUENCER_COST.includes(x.category) && x.category !== 'Retirada (pró-labore)').reduce((t, x) => t + x.amount, 0)
@@ -108,7 +111,7 @@ export function monthSummary(ym: string, posts: Post[], movements: Movement[], s
   const partnerSignups = ps.reduce((t, p) => t + (p.signups || 0), 0)
   const signups = partnerSignups + dr.reduce((t, d) => t + (d.signups || 0), 0)
   const loggedCost = ps.filter((p) => p.revenue != null).reduce((t, p) => t + p.amount, 0)
-  return { posts: ps, revenue, partnerRevenue, directRevenue, direct: dr, productCost, fees, extras, fixed, withdrawals, profit, signups, partnerSignups, days: ps.length, roas: loggedCost ? partnerRevenue / loggedCost : null }
+  return { posts: ps, scheduledFees, revenue, partnerRevenue, directRevenue, direct: dr, productCost, fees, extras, fixed, withdrawals, profit, signups, partnerSignups, days: ps.length, roas: loggedCost ? partnerRevenue / loggedCost : null }
 }
 
 export function cashBalance(posts: Post[], movements: Movement[], s: Settings, upTo?: string) {
@@ -116,6 +119,16 @@ export function cashBalance(posts: Post[], movements: Movement[], s: Settings, u
   return s.openingBalance
     + movements.filter((x) => inRange(x.date)).reduce((t, x) => t + (x.type === 'in' ? x.amount : -x.amount), 0)
     - posts.filter((p) => inRange(p.date)).reduce((t, p) => t + (p.amount * p.paidPct) / 100, 0)
+}
+
+/** Dinheiro que ainda está no painel (sua parte do faturamento menos os saques lançados) e o que falta pagar às parceiras. */
+export function pending(posts: Post[], movements: Movement[], direct: DirectRevenue[], s: Settings) {
+  const m = s.margin / 100
+  const today = todayISO()
+  const earned = (posts.reduce((t, p) => t + (p.revenue || 0), 0) + direct.reduce((t, d) => t + d.amount, 0)) * m
+  const withdrawn = movements.filter((x) => x.type === 'in' && x.category === 'Saque do painel').reduce((t, x) => t + x.amount, 0)
+  const owed = posts.filter((p) => p.date <= today).reduce((t, p) => t + (p.amount * (100 - p.paidPct)) / 100, 0)
+  return { inPanel: earned - withdrawn, owed }
 }
 
 export function overallRoas(posts: Post[]) {

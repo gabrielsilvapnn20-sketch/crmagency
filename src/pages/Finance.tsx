@@ -6,7 +6,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { useUI } from '../components/Layout'
 import { Avatar, Button, Card, CardHeader, Empty, Field, Input, PageHeader } from '../components/ui'
 import { brl, monthLabel, num, shortDate, todayISO, uid } from '../lib/format'
-import { cashBalance, monthSummary } from '../lib/metrics'
+import { cashBalance, monthSummary, pending } from '../lib/metrics'
 import { useAllStats, useStore } from '../lib/store'
 
 function Line({ label, value, strong, sub, neg }: { label: string; value: number; strong?: boolean; sub?: boolean; neg?: boolean }) {
@@ -64,6 +64,7 @@ export default function Finance() {
   const directRev = useStore((st) => st.direct)
   const m = monthSummary(ym, ps, mv, settings, Object.values(directRev))
   const cash = cashBalance(ps, mv, settings)
+  const pend = pending(ps, mv, Object.values(directRev), settings)
   const days = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()
   const flow = Array.from({ length: days }, (_, k) => {
     const d = `${ym}-${String(k + 1).padStart(2, '0')}`
@@ -90,12 +91,13 @@ export default function Finance() {
             <Line label="Faturamento do seu link" value={m.directRevenue} />
             <Line label="Faturamento total" value={m.revenue} />
             <Line label={`Parte que não fica com você (${100 - settings.margin}%)`} value={m.productCost} sub neg />
-            <Line label="Cachês das parceiras" value={m.fees} sub neg />
+            <Line label="Cachês das parceiras (dias já postados)" value={m.fees} sub neg />
             <Line label="Mimos e bônus de indicação" value={m.extras} sub neg />
             <Line label="Custos da empresa" value={m.fixed} sub neg />
             <Line label="Lucro da empresa" value={m.profit} strong />
             <Line label="Retiradas (pró-labore)" value={m.withdrawals} sub neg />
             <Line label="Fica na empresa" value={m.profit - m.withdrawals} strong />
+            {m.scheduledFees > 0 && <p className="text-[12.5px] text-muted mt-2 num">{brl(m.scheduledFees)} em cachês de hoje e dias agendados entram na conta quando você lançar o resultado.</p>}
           </div>
         </Card>
 
@@ -113,7 +115,7 @@ export default function Finance() {
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <p className="px-5 pb-4 text-[12.5px] text-muted">Cachês pagos neste mês: <span className="num">{brl(cashDrop)}</span>. Lance as entradas quando o dinheiro cair na conta (saque do painel).</p>
+          <p className="px-5 pb-4 text-[12.5px] text-muted">Cachês pagos neste mês: <span className="num">{brl(cashDrop)}</span>. No painel para sacar: <b className="num text-fg">{brl(pend.inPanel)}</b>. A pagar às parceiras: <b className="num text-fg">{brl(pend.owed)}</b>. Quando sacar do painel, lance em Lançamento → Entrada → Saque do painel.</p>
         </Card>
       </div>
 
