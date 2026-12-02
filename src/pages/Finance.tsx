@@ -4,8 +4,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useUI } from '../components/Layout'
-import { Avatar, Button, Card, CardHeader, Empty, Input, PageHeader } from '../components/ui'
-import { brl, monthLabel, shortDate, todayISO } from '../lib/format'
+import { Avatar, Button, Card, CardHeader, Empty, Field, Input, PageHeader } from '../components/ui'
+import { brl, monthLabel, num, shortDate, todayISO, uid } from '../lib/format'
 import { cashBalance, monthSummary } from '../lib/metrics'
 import { useAllStats, useStore } from '../lib/store'
 
@@ -18,6 +18,40 @@ function Line({ label, value, strong, sub, neg }: { label: string; value: number
   )
 }
 
+function DirectCard({ ym }: { ym: string }) {
+  const { direct, settings, put, del } = useStore()
+  const [f, setF] = useState({ date: todayISO(), amount: '', signups: '', description: '' })
+  const [confirmDel, setConfirmDel] = useState<string | null>(null)
+  const list = Object.values(direct).filter((d) => d.date.startsWith(ym)).sort((a, b) => (a.date < b.date ? 1 : -1))
+  const total = list.reduce((t, d) => t + d.amount, 0)
+  return (
+    <Card className="mt-4">
+      <CardHeader title="Faturamento do seu link" sub={`O que entra pelo seu link próprio, sem influenciadora. Também conta só ${settings.margin}% para você e entra na meta do mês.`} right={<div className="text-right"><div className="num text-xl font-semibold">{brl(total)}</div><div className="text-[12px] text-muted">fica com você {brl(total * settings.margin / 100)}</div></div>} />
+      <form className="grid sm:grid-cols-[150px_150px_120px_minmax(0,1fr)_auto] gap-3 items-end px-5 pb-4" onSubmit={async (e) => { e.preventDefault(); const amount = num(f.amount); if (!amount) return; await put('direct', { id: uid(), date: f.date || todayISO(), amount, signups: f.signups ? num(f.signups) : undefined, description: f.description.trim() || undefined }); setF({ ...f, amount: '', signups: '', description: '' }) }}>
+        <Field label="Data"><Input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+        <Field label="Faturamento (R$)"><Input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="valor do painel" required /></Field>
+        <Field label="Jogadores"><Input inputMode="numeric" value={f.signups} onChange={(e) => setF({ ...f, signups: e.target.value })} placeholder="opcional" /></Field>
+        <Field label="Origem"><Input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="ex.: meu link, bio, grupo" /></Field>
+        <Button type="submit" variant="primary"><Plus size={15} />Lançar</Button>
+      </form>
+      {list.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line">
+          {list.map((d) => (
+            <li key={d.id} className="flex items-center gap-3 px-5 py-2.5">
+              <span className="w-14 text-[12.5px] text-muted">{shortDate(d.date)}</span>
+              <span className="flex-1 min-w-0 text-[14px] truncate">{d.description || 'Seu link'}{d.signups ? <span className="text-muted"> · {d.signups} jogadores</span> : null}</span>
+              <span className="num text-[14px] font-semibold text-money">+{brl(d.amount)}</span>
+              {confirmDel === d.id
+                ? <Button size="sm" variant="danger" autoFocus onBlur={() => setConfirmDel(null)} onClick={() => del('direct', d.id)}>Apagar?</Button>
+                : <button onClick={() => setConfirmDel(d.id)} className="p-1.5 rounded-md text-faint hover:text-danger hover:bg-danger/10" aria-label="Apagar"><Trash2 size={15} /></button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  )
+}
+
 export default function Finance() {
   const { posts, movements, settings, influencers, deleteMovement } = useStore()
   const stats = useAllStats()
@@ -27,7 +61,8 @@ export default function Finance() {
   const [confirm, setConfirm] = useState<string | null>(null)
   const ps = Object.values(posts)
   const mv = Object.values(movements)
-  const m = monthSummary(ym, ps, mv, settings)
+  const directRev = useStore((st) => st.direct)
+  const m = monthSummary(ym, ps, mv, settings, Object.values(directRev))
   const cash = cashBalance(ps, mv, settings)
   const days = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()
   const flow = Array.from({ length: days }, (_, k) => {
@@ -51,7 +86,9 @@ export default function Finance() {
         <Card>
           <CardHeader title="Resultado do mês" sub={monthLabel(ym)} />
           <div className="px-5 pb-5">
-            <Line label="Faturamento dos links" value={m.revenue} />
+            <Line label="Faturamento das parceiras" value={m.partnerRevenue} />
+            <Line label="Faturamento do seu link" value={m.directRevenue} />
+            <Line label="Faturamento total" value={m.revenue} />
             <Line label={`Parte que não fica com você (${100 - settings.margin}%)`} value={m.productCost} sub neg />
             <Line label="Cachês das parceiras" value={m.fees} sub neg />
             <Line label="Mimos e bônus de indicação" value={m.extras} sub neg />
@@ -79,6 +116,8 @@ export default function Finance() {
           <p className="px-5 pb-4 text-[12.5px] text-muted">Cachês pagos neste mês: <span className="num">{brl(cashDrop)}</span>. Lance as entradas quando o dinheiro cair na conta (saque do painel).</p>
         </Card>
       </div>
+
+      <DirectCard ym={ym} />
 
       <div className="grid gap-4 mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>

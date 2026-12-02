@@ -1,5 +1,5 @@
 import { daysBetween, todayISO, weekKey } from './format'
-import { INFLUENCER_COST, type Influencer, type Level, type Movement, type Post, type Settings } from './types'
+import { INFLUENCER_COST, type Influencer, type Level, type DirectRevenue, type Movement, type Post, type Settings } from './types'
 
 export type Trend = 'stop' | 'down' | 'up' | null
 
@@ -91,20 +91,24 @@ export function influencerStats(i: Influencer, allPosts: Post[], movements: Move
   return { computedLevel, trust, evaluated: evals.length, missed, late, coldDays, restDays, posts, invested, fees, extras, revenue, revenueInDays, tail: Math.max(0, revenue - revenueInDays), signups, profit, roi, cpa, avgRevenue, feeCeiling, profitableWeeks, lastPost, daysLogged: logged.length, trend, level, levelReason }
 }
 
-export function monthSummary(ym: string, posts: Post[], movements: Movement[], s: Settings) {
+export function monthSummary(ym: string, posts: Post[], movements: Movement[], s: Settings, direct: DirectRevenue[] = []) {
   const m = s.margin / 100
   const ps = posts.filter((p) => p.date.startsWith(ym))
   const mv = movements.filter((x) => x.date.startsWith(ym))
-  const revenue = ps.reduce((t, p) => t + (p.revenue || 0), 0)
+  const partnerRevenue = ps.reduce((t, p) => t + (p.revenue || 0), 0)
+  const dr = direct.filter((d) => d.date.startsWith(ym))
+  const directRevenue = dr.reduce((t, d) => t + d.amount, 0)
+  const revenue = partnerRevenue + directRevenue
   const productCost = revenue * (1 - m)
   const fees = ps.reduce((t, p) => t + p.amount, 0)
   const extras = mv.filter((x) => x.type === 'out' && INFLUENCER_COST.includes(x.category)).reduce((t, x) => t + x.amount, 0)
   const withdrawals = mv.filter((x) => x.type === 'out' && x.category === 'Retirada (pró-labore)').reduce((t, x) => t + x.amount, 0)
   const fixed = mv.filter((x) => x.type === 'out' && !INFLUENCER_COST.includes(x.category) && x.category !== 'Retirada (pró-labore)').reduce((t, x) => t + x.amount, 0)
   const profit = revenue - productCost - fees - extras - fixed
-  const signups = ps.reduce((t, p) => t + (p.signups || 0), 0)
+  const partnerSignups = ps.reduce((t, p) => t + (p.signups || 0), 0)
+  const signups = partnerSignups + dr.reduce((t, d) => t + (d.signups || 0), 0)
   const loggedCost = ps.filter((p) => p.revenue != null).reduce((t, p) => t + p.amount, 0)
-  return { posts: ps, revenue, productCost, fees, extras, fixed, withdrawals, profit, signups, days: ps.length, roas: loggedCost ? revenue / loggedCost : null }
+  return { posts: ps, revenue, partnerRevenue, directRevenue, direct: dr, productCost, fees, extras, fixed, withdrawals, profit, signups, partnerSignups, days: ps.length, roas: loggedCost ? partnerRevenue / loggedCost : null }
 }
 
 export function cashBalance(posts: Post[], movements: Movement[], s: Settings, upTo?: string) {

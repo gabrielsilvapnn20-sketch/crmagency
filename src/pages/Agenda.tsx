@@ -20,7 +20,8 @@ function PlanWeek({ open, onClose, week }: { open: boolean; onClose: () => void;
   const today = todayISO()
   const firstDay = week < today ? today : week
   const days = Array.from({ length: 7 }, (_, k) => addDays(week, k)).filter((d) => d >= firstDay)
-  const m = monthSummary(today.slice(0, 7), ps, Object.values(movements), settings)
+  const directRev = useStore((st) => st.direct)
+  const m = monthSummary(today.slice(0, 7), ps, Object.values(movements), settings, Object.values(directRev))
   const avgRate = (() => { const r = Object.values(influencers).map((i) => i.dailyRate || 0).filter(Boolean); return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 100 })()
   const dim = new Date(+today.slice(0, 4), +today.slice(5, 7), 0).getDate()
   const suggested = neededPerDay(m.revenue, settings.monthlyGoal, overallRoas(ps), avgRate, dim - +today.slice(8, 10) + 1)

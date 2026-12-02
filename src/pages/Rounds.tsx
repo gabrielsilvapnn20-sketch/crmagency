@@ -16,7 +16,8 @@ export default function Rounds() {
   const pending = all.filter((p) => p.date <= today && (p.revenue == null || !p.proof || p.paidPct < 100)).sort((a, b) => (a.date < b.date ? -1 : 1))
   const upcoming = all.filter((p) => p.date > today).sort((a, b) => (a.date < b.date ? -1 : 1))
   const month = all.filter((p) => p.date.startsWith(ym)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (influencers[a.influencerId]?.handle || '').localeCompare(influencers[b.influencerId]?.handle || '')))
-  const m = monthSummary(ym, all, Object.values(movements), settings)
+  const directRev = useStore((st) => st.direct)
+  const m = monthSummary(ym, all, Object.values(movements), settings, Object.values(directRev))
 
   return (
     <div className="rise">

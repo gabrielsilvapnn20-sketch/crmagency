@@ -47,7 +47,8 @@ export default function Dashboard() {
   const ym = today.slice(0, 7)
   const ps = Object.values(posts)
   const inf = Object.values(influencers)
-  const m = monthSummary(ym, ps, Object.values(movements), settings)
+  const directRev = useStore((st) => st.direct)
+  const m = monthSummary(ym, ps, Object.values(movements), settings, Object.values(directRev))
   const cash = cashBalance(ps, Object.values(movements), settings)
   const roas = overallRoas(ps)
   const daysInMonth = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate()
@@ -123,7 +124,7 @@ export default function Dashboard() {
           <Kpi label="Lucro real do mês" value={brl(m.profit)} tone={m.profit >= 0 ? 'money' : 'danger'} sub={`só os seus ${settings.margin}%, menos cachês e custos`} />
           <Kpi label="Caixa" value={brl(cash)} tone={cash < 0 ? 'danger' : undefined} sub="disponível agora" />
           <Kpi label="Retorno por R$1" value={m.roas ? `R$ ${m.roas.toFixed(2).replace('.', ',')}` : '—'} sub="faturamento ÷ cachê no mês" />
-          <Kpi label="Jogadores novos" value={String(m.signups)} sub={m.signups ? `${brl(m.fees / m.signups, true)} por cadastro` : 'lance os cadastros'} />
+          <Kpi label="Jogadores novos" value={String(m.signups)} sub={m.partnerSignups ? `${brl(m.fees / m.partnerSignups, true)} por cadastro das parceiras` : 'lance os cadastros'} />
         </div>
       </div>
 
