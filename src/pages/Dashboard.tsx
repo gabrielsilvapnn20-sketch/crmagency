@@ -120,7 +120,7 @@ export default function Dashboard() {
           <p className="text-[12px] text-faint mt-3">Baseado no seu retorno médio de {(roas || 2.5).toFixed(1).replace('.', ',')}× o cachê{roas ? '' : ' (estimado até haver dados)'}.</p>
         </Card>
         <div className="grid grid-cols-2 gap-4">
-          <Kpi label="Lucro real do mês" value={brl(m.profit)} tone={m.profit >= 0 ? 'money' : 'danger'} sub="após produto, cachês e custos" />
+          <Kpi label="Lucro real do mês" value={brl(m.profit)} tone={m.profit >= 0 ? 'money' : 'danger'} sub={`só os seus ${settings.margin}%, menos cachês e custos`} />
           <Kpi label="Caixa" value={brl(cash)} tone={cash < 0 ? 'danger' : undefined} sub="disponível agora" />
           <Kpi label="Retorno por R$1" value={m.roas ? `R$ ${m.roas.toFixed(2).replace('.', ',')}` : '—'} sub="faturamento ÷ cachê no mês" />
           <Kpi label="Jogadores novos" value={String(m.signups)} sub={m.signups ? `${brl(m.fees / m.signups, true)} por cadastro` : 'lance os cadastros'} />

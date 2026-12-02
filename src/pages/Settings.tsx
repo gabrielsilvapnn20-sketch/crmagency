@@ -14,7 +14,7 @@ function NumbersForm() {
   const set = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: k === 'agency' ? e.target.value : e.target.value })
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    await saveSettings({ agency: String(f.agency).trim() || 'Minha Agência', openingBalance: num(f.openingBalance), monthlyGoal: num(f.monthlyGoal), margin: num(f.margin) || 90, minRoi: num(f.minRoi), idleDays: num(f.idleDays) || 7, referralBonus: num(f.referralBonus), myName: String(f.myName || '').trim() || undefined, managerName: String(f.managerName || '').trim() || undefined, coldDays: num(f.coldDays) || 21, restDays: num(f.restDays) || 4 })
+    await saveSettings({ agency: String(f.agency).trim() || 'Minha Agência', openingBalance: num(f.openingBalance), monthlyGoal: num(f.monthlyGoal), margin: num(f.margin) || 83, minRoi: num(f.minRoi), idleDays: num(f.idleDays) || 7, referralBonus: num(f.referralBonus), myName: String(f.myName || '').trim() || undefined, managerName: String(f.managerName || '').trim() || undefined, coldDays: num(f.coldDays) || 21, restDays: num(f.restDays) || 4 })
     notify('Ajustes salvos')
   }
   return (
@@ -24,7 +24,7 @@ function NumbersForm() {
       <Field label="Nome do gerente" hint="Usado nas mensagens: {gerente}"><Input value={f.managerName || ''} onChange={set('managerName')} /></Field>
       <Field label="Saldo inicial do caixa (R$)" hint="Quanto tinha na conta quando começou a usar"><Input inputMode="decimal" value={f.openingBalance} onChange={set('openingBalance')} /></Field>
       <Field label="Meta mensal de faturamento (R$)"><Input inputMode="decimal" value={f.monthlyGoal} onChange={set('monthlyGoal')} /></Field>
-      <Field label="Sua margem (%)" hint="Quanto do faturamento fica com você"><Input inputMode="decimal" value={f.margin} onChange={set('margin')} /></Field>
+      <Field label="Quanto do faturamento fica com você (%)" hint="Ex.: 83 se você recebe R$ 83 a cada R$ 100 que o link fatura"><Input inputMode="decimal" value={f.margin} onChange={set('margin')} /></Field>
       <Field label="Lucro mínimo por cachê (%)" hint="Define o teto de cachê de cada parceira"><Input inputMode="decimal" value={f.minRoi} onChange={set('minRoi')} /></Field>
       <Field label="Dias parada para chamar de novo"><Input inputMode="numeric" value={f.idleDays} onChange={set('idleDays')} /></Field>
       <Field label="Bônus por indicação (R$)"><Input inputMode="decimal" value={f.referralBonus} onChange={set('referralBonus')} /></Field>

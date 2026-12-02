@@ -24,7 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
   agency: 'Minha Agência',
   openingBalance: 0,
   monthlyGoal: 15000,
-  margin: 90,
+  margin: 83,
   minRoi: 30,
   idleDays: 7,
   referralBonus: 20,
@@ -96,7 +96,10 @@ export const useStore = create<State>((set, get) => {
         const cols = Object.fromEntries(KINDS.map((k) => [k, { ...(s[k] || {}) }])) as unknown as Collections
         const st = { ...DEFAULT_SETTINGS, ...(s.settings || {}) }
         st.kit = { ...DEFAULT_KIT, ...(s.settings?.kit || {}) }
+        const oldDefault = s.settings?.margin === 90
+        if (oldDefault) st.margin = 83
         set({ ...cols, settings: st, ready: true, error: null })
+        if (oldDefault) be.saveSettings(st).catch(() => {})
         get().refreshApplications()
       } catch (e) {
         set({ ready: true, error: (e as Error).message })

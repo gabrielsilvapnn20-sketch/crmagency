@@ -52,7 +52,7 @@ export default function Finance() {
           <CardHeader title="Resultado do mês" sub={monthLabel(ym)} />
           <div className="px-5 pb-5">
             <Line label="Faturamento dos links" value={m.revenue} />
-            <Line label={`Custo do produto (${100 - settings.margin}%)`} value={m.productCost} sub neg />
+            <Line label={`Parte que não fica com você (${100 - settings.margin}%)`} value={m.productCost} sub neg />
             <Line label="Cachês das parceiras" value={m.fees} sub neg />
             <Line label="Mimos e bônus de indicação" value={m.extras} sub neg />
             <Line label="Custos da empresa" value={m.fixed} sub neg />
