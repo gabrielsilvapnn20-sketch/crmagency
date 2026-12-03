@@ -53,6 +53,7 @@ export type Post = {
   paidPct: 0 | 50 | 100
   revenue: number | null
   signups: number | null
+  depositors?: number | null
   proof: boolean
   campaignId?: string
   delivery?: 'ok' | 'late' | 'missed'

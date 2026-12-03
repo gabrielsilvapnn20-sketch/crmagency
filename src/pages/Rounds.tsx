@@ -38,7 +38,7 @@ export default function Rounds() {
       <Card>
         <CardHeader
           title={`Histórico · ${monthLabel(ym)}`}
-          sub={`${m.days} dias · ${brl(m.fees)} em cachês · ${brl(m.revenue)} faturados · ${m.signups} jogadores`}
+          sub={`${m.days} dias · ${brl(m.fees)} em cachês · ${brl(m.revenue)} faturados · ${m.signups} cadastros · ${m.partnerDepositors} depositantes`}
           right={<Input type="month" value={ym} onChange={(e) => setYm(e.target.value || today.slice(0, 7))} className="w-auto h-8" />}
         />
         <PostsTable posts={month} showName empty={<Empty title="Nenhuma rodada neste mês" />} />

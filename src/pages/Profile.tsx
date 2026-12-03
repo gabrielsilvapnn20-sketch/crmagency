@@ -29,7 +29,7 @@ export function PostRow({ p, showName }: { p: Post; showName?: boolean }) {
   const [confirm, setConfirm] = useState(false)
   const l = dayProfit(p, settings.margin / 100)
   const today = todayISO()
-  const numField = (k: 'revenue' | 'signups' | 'amount') => (
+  const numField = (k: 'revenue' | 'signups' | 'depositors' | 'amount') => (
     <Input
       key={k + p.id + String(p[k])}
       defaultValue={p[k] ?? ''}
@@ -52,6 +52,7 @@ export function PostRow({ p, showName }: { p: Post; showName?: boolean }) {
       </td>
       <td className="px-3">{numField('revenue')}</td>
       <td className="px-3">{numField('signups')}</td>
+      <td className="px-3">{numField('depositors')}</td>
       <td className="px-3">
         <Select value={p.delivery || ''} onChange={(e) => patchPost(p.id, { delivery: (e.target.value || undefined) as Post['delivery'] })} className={clsx('h-8 w-[104px] !px-2 !pr-6 text-[13px]', p.delivery === 'missed' && 'text-danger', p.delivery === 'late' && 'text-warn')}>
           <option value="">—</option><option value="ok">No dia</option><option value="late">Atrasou</option><option value="missed">Faltou</option>
@@ -76,7 +77,7 @@ export function PostsTable({ posts, showName, empty }: { posts: Post[]; showName
         <thead>
           <tr className="text-[12px] text-muted text-left">
             <th className="font-medium px-4 py-2">Dia</th>{showName && <th className="font-medium px-3">Parceira</th>}
-            <th className="font-medium px-3">Cachê</th><th className="font-medium px-3">Pago</th><th className="font-medium px-3">Faturamento</th><th className="font-medium px-3">Jogadores</th><th className="font-medium px-3">Entrega</th><th className="font-medium px-3 text-center">Link</th><th className="font-medium px-3 text-right">Lucro</th><th />
+            <th className="font-medium px-3">Cachê</th><th className="font-medium px-3">Pago</th><th className="font-medium px-3">Faturamento</th><th className="font-medium px-3">Cadastros</th><th className="font-medium px-3">Depositaram</th><th className="font-medium px-3">Entrega</th><th className="font-medium px-3 text-center">Link</th><th className="font-medium px-3 text-right">Lucro</th><th />
           </tr>
         </thead>
         <tbody className="divide-y divide-line border-t border-line">{posts.map((p) => <PostRow key={p.id} p={p} showName={showName} />)}</tbody>
@@ -174,7 +175,7 @@ export default function Profile() {
         <Stat label="Lucro real" value={s.invested ? brl(s.profit) : '—'} tone={!s.invested ? undefined : s.profit >= 0 ? 'money' : 'danger'} sub={`ROI ${pct(s.roi)}`} />
         <Stat label="Faturou" value={brl(s.revenue)} sub={s.tail ? `${brl(s.tail)} depois dos stories` : 'nos dias de story'} />
         <Stat label="Investido" value={brl(s.invested)} sub={s.extras ? `${brl(s.extras)} em mimos/bônus` : `${s.posts.length} dia(s) de story`} />
-        <Stat label="Jogadores" value={String(s.signups)} sub={s.cpa ? `${brl(s.cpa, true)} cada` : '—'} />
+        <Stat label="Cadastros · depositantes" value={`${s.signups} · ${s.depositors}`} sub={s.cpd ? `${brl(s.cpd, true)} por depositante` : s.cpa ? `${brl(s.cpa, true)} por cadastro` : '—'} />
         <Stat label="Confiança" value={s.trust == null ? '—' : pct(s.trust)} tone={s.trust == null ? undefined : s.trust >= 0.8 ? 'money' : s.trust < 0.5 ? 'danger' : undefined} sub={s.evaluated ? `${s.missed} falta(s) · ${s.late} atraso(s)` : 'avalie as entregas nas rodadas'} />
         <Stat label="Teto de cachê" value={s.feeCeiling ? brl(s.feeCeiling) : '—'} sub={s.feeCeiling ? `p/ lucro mín. de ${settings.minRoi}%` : 'precisa de 1 dia lançado'} />
       </div>
@@ -187,7 +188,7 @@ export default function Profile() {
       )}
 
       <Card className="mb-4">
-        <CardHeader title="Rodadas" sub="Edite direto na tabela: faturamento, jogadores, entrega, link do story e pagamento" right={<Button size="sm" onClick={() => ui.open('round', i.id)}><Plus size={14} />Rodada</Button>} />
+        <CardHeader title="Rodadas" sub="Edite direto na tabela: faturamento, cadastros, quem depositou, entrega, link do story e pagamento" right={<Button size="sm" onClick={() => ui.open('round', i.id)}><Plus size={14} />Rodada</Button>} />
         <PostsTable posts={posts} empty={<Empty title="Nenhum dia de story" />} />
       </Card>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

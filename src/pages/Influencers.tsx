@@ -17,7 +17,7 @@ export const TrendTag = ({ t }: { t: Trend }) =>
 
 type SortKey = 'profit' | 'roi' | 'cpa' | 'last' | 'handle'
 const cols: { k: SortKey; label: string; right?: boolean }[] = [
-  { k: 'handle', label: 'Parceira' }, { k: 'profit', label: 'Lucro', right: true }, { k: 'roi', label: 'ROI', right: true }, { k: 'cpa', label: 'Por jogador', right: true }, { k: 'last', label: 'Último story', right: true },
+  { k: 'handle', label: 'Parceira' }, { k: 'profit', label: 'Lucro', right: true }, { k: 'roi', label: 'ROI', right: true }, { k: 'cpa', label: 'Por depositante', right: true }, { k: 'last', label: 'Último story', right: true },
 ]
 
 function Applications() {
@@ -64,7 +64,7 @@ export default function Influencers() {
   const closed = all.filter((i) => !['respondeu', 'negociando'].includes(i.status)).length
 
   const rows = useMemo(() => {
-    const val = (i: Influencer, s: InfluencerStats) => ({ profit: s.invested ? s.profit : -Infinity, roi: s.roi ?? -Infinity, cpa: s.cpa ?? Infinity, last: s.lastPost || '', handle: i.handle.toLowerCase() })[sort.k]
+    const val = (i: Influencer, s: InfluencerStats) => ({ profit: s.invested ? s.profit : -Infinity, roi: s.roi ?? -Infinity, cpa: s.cpd ?? Infinity, last: s.lastPost || '', handle: i.handle.toLowerCase() })[sort.k]
     const ql = q.toLowerCase()
     return all
       .filter((i) => (status === 'all' || i.status === status) && (level === 'all' || stats[i.id].level === level) && (!ql || [i.handle, i.name, i.niche, i.source].join(' ').toLowerCase().includes(ql)))
@@ -150,7 +150,7 @@ export default function Influencers() {
                           </td>
                           <td className={clsx('px-4 text-right num font-semibold whitespace-nowrap', !s.invested ? 'text-faint' : s.profit >= 0 ? 'text-money' : 'text-danger')}>{s.invested ? brl(s.profit) : '—'}</td>
                           <td className="px-4 text-right num whitespace-nowrap">{pct(s.roi)}</td>
-                          <td className="px-4 text-right num whitespace-nowrap">{s.cpa ? brl(s.cpa, true) : '—'}</td>
+                          <td className="px-4 text-right num whitespace-nowrap">{s.cpd ? brl(s.cpd, true) : '—'}</td>
                           <td className="px-4 text-right whitespace-nowrap text-muted">{s.lastPost ? (s.lastPost > today ? `${shortDate(s.lastPost)} · agendado` : `${shortDate(s.lastPost)} · ${daysBetween(today, s.lastPost)}d`) : '—'}</td>
                           <td className="px-4"><StatusBadge status={i.status} /></td>
                           <td className="px-4"><LevelBadge level={s.level} /></td>

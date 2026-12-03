@@ -12,6 +12,8 @@ export type InfluencerStats = {
   revenueInDays: number
   tail: number
   signups: number
+  depositors: number
+  cpd: number | null
   profit: number
   roi: number | null
   cpa: number | null
@@ -47,6 +49,8 @@ export function influencerStats(i: Influencer, allPosts: Post[], movements: Move
   const profit = revenue * m - invested
   const roi = invested ? profit / invested : null
   const cpa = signups ? invested / signups : null
+  const depositors = posts.reduce((t, p) => t + (p.depositors || 0), 0)
+  const cpd = depositors ? invested / depositors : null
   const avgRevenue = logged.length ? revenueInDays / logged.length : 0
   const feeCeiling = avgRevenue ? (avgRevenue * m) / (1 + s.minRoi / 100) : null
   const weeks: Record<string, number> = {}
@@ -88,7 +92,7 @@ export function influencerStats(i: Influencer, allPosts: Post[], movements: Move
   const pastPosts = posts.filter((p) => p.date <= today)
   const restDays = pastPosts.length ? daysBetween(today, pastPosts[pastPosts.length - 1].date) : null
 
-  return { computedLevel, trust, evaluated: evals.length, missed, late, coldDays, restDays, posts, invested, fees, extras, revenue, revenueInDays, tail: Math.max(0, revenue - revenueInDays), signups, profit, roi, cpa, avgRevenue, feeCeiling, profitableWeeks, lastPost, daysLogged: logged.length, trend, level, levelReason }
+  return { computedLevel, trust, evaluated: evals.length, missed, late, coldDays, restDays, posts, invested, fees, extras, revenue, revenueInDays, tail: Math.max(0, revenue - revenueInDays), signups, depositors, cpd, profit, roi, cpa, avgRevenue, feeCeiling, profitableWeeks, lastPost, daysLogged: logged.length, trend, level, levelReason }
 }
 
 export function monthSummary(ym: string, posts: Post[], movements: Movement[], s: Settings, direct: DirectRevenue[] = []) {
@@ -110,8 +114,9 @@ export function monthSummary(ym: string, posts: Post[], movements: Movement[], s
   const profit = revenue - productCost - fees - extras - fixed
   const partnerSignups = ps.reduce((t, p) => t + (p.signups || 0), 0)
   const signups = partnerSignups + dr.reduce((t, d) => t + (d.signups || 0), 0)
+  const partnerDepositors = ps.reduce((t, p) => t + (p.depositors || 0), 0)
   const loggedCost = ps.filter((p) => p.revenue != null).reduce((t, p) => t + p.amount, 0)
-  return { posts: ps, scheduledFees, revenue, partnerRevenue, directRevenue, direct: dr, productCost, fees, extras, fixed, withdrawals, profit, signups, partnerSignups, days: ps.length, roas: loggedCost ? partnerRevenue / loggedCost : null }
+  return { posts: ps, scheduledFees, revenue, partnerRevenue, directRevenue, direct: dr, productCost, fees, extras, fixed, withdrawals, profit, signups, partnerSignups, partnerDepositors, days: ps.length, roas: loggedCost ? partnerRevenue / loggedCost : null }
 }
 
 export function cashBalance(posts: Post[], movements: Movement[], s: Settings, upTo?: string) {
@@ -145,7 +150,7 @@ export function buildTasks(influencers: Influencer[], posts: Post[], statsById: 
   const name = (id: string) => influencers.find((i) => i.id === id)?.handle || 'Parceira'
   const t: Task[] = []
   if (applicationsCount) t.push({ key: 'apps', kind: 'application', title: `${applicationsCount} cadastro(s) novo(s) pelo formulário`, detail: 'Revise e aprove para entrar no funil', weight: 95 })
-  posts.filter((p) => p.date === today).forEach((p) => t.push({ key: 'b' + p.id, kind: 'briefing', influencerId: p.influencerId, postId: p.id, title: `${name(p.influencerId)} posta hoje`, detail: 'Lembrete da manhã e conferir o link', weight: 90 }))
+  posts.filter((p) => p.date === today && !p.proof).forEach((p) => t.push({ key: 'b' + p.id, kind: 'briefing', influencerId: p.influencerId, postId: p.id, title: `${name(p.influencerId)} posta hoje`, detail: 'Quando ela postar e mandar o link do story, clique em Recebi o link', weight: 90 }))
   posts.filter((p) => p.date < today && !p.proof).forEach((p) => t.push({ key: 'p' + p.id, kind: 'proof', influencerId: p.influencerId, postId: p.id, title: `Link do story pendente · ${name(p.influencerId)}`, detail: `Story de ${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`, weight: 80 }))
   posts.filter((p) => p.date < today && p.revenue == null).forEach((p) => t.push({ key: 'l' + p.id, kind: 'log', influencerId: p.influencerId, postId: p.id, title: `Lançar resultado · ${name(p.influencerId)}`, detail: `Faturamento e cadastros de ${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`, weight: 75 }))
   posts.filter((p) => p.proof && p.paidPct < 100).forEach((p) => t.push({ key: 'y' + p.id, kind: 'pay', influencerId: p.influencerId, postId: p.id, title: `Pagar 2ª parcela · ${name(p.influencerId)}`, detail: `Link recebido · falta ${p.paidPct === 0 ? '100%' : '50%'}`, weight: 85 }))

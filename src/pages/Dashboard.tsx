@@ -73,7 +73,7 @@ export default function Dashboard() {
   const act = (t: Task) => {
     const i = t.influencerId ? influencers[t.influencerId] : undefined
     switch (t.kind) {
-      case 'briefing': return <><Button size="sm" onClick={() => nav('/parceiras/' + t.influencerId)}>Abrir</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { proof: true })}>Postou</Button></>
+      case 'briefing': return <><Button size="sm" onClick={() => copy('dia', i)}>Copiar lembrete</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { proof: true })}>Recebi o link</Button></>
       case 'proof': return <><Button size="sm" onClick={() => copy('cobrar_link', i)}>Cobrar</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { proof: true })}>Recebi</Button></>
       case 'pay': return <><Button size="sm" onClick={() => copy('pago', i)}>Copiar aviso</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { paidPct: 100 })}>Paguei</Button></>
       case 'log': return <Button size="sm" variant="primary" onClick={() => nav('/rodadas')}>Lançar</Button>
@@ -126,7 +126,7 @@ export default function Dashboard() {
           <Kpi label="Lucro real do mês" value={brl(m.profit)} tone={m.profit >= 0 ? 'money' : 'danger'} sub={`seus ${settings.margin}% menos cachês e custos${m.scheduledFees ? ` · ${brl(m.scheduledFees)} de cachês de hoje/agendados ainda fora da conta` : ''}`} />
           <Kpi label="Caixa (na conta)" value={brl(cash)} tone={cash < 0 ? 'danger' : undefined} sub={<><span className="block">No painel para sacar: <b className="num text-fg">{brl(pend.inPanel)}</b></span><span className="block">A pagar às parceiras: <b className="num text-fg">{brl(pend.owed)}</b></span></>} />
           <Kpi label="Retorno por R$1" value={m.roas ? `R$ ${m.roas.toFixed(2).replace('.', ',')}` : '—'} sub="faturamento ÷ cachê no mês" />
-          <Kpi label="Jogadores novos" value={String(m.signups)} sub={m.partnerSignups ? `${brl(m.fees / m.partnerSignups, true)} por cadastro das parceiras` : 'lance os cadastros'} />
+          <Kpi label="Cadastros · depositantes" value={`${m.signups} · ${m.partnerDepositors}`} sub={m.partnerDepositors ? `${brl(m.fees / m.partnerDepositors, true)} por depositante` : m.partnerSignups ? `${brl(m.fees / m.partnerSignups, true)} por cadastro` : 'lance nas rodadas'} />
         </div>
       </div>
 
