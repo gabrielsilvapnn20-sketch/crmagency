@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { ArrowRight, BadgeCheck, Banknote, CalendarClock, Camera, Check, CircleStop, ClipboardList, Gift, Inbox, PenLine, PhoneOff, Plus, Repeat2, Send, Snowflake, Sparkles, TrendingUp } from 'lucide-react'
 import Routine from '../components/Routine'
+import { TodayTodos } from '../components/Todos'
 import { Link, useNavigate } from 'react-router-dom'
 import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useTemplate } from '../components/Copy'
@@ -160,6 +161,7 @@ export default function Dashboard() {
         </Card>
 
         <div className="grid grid-cols-1 gap-4 content-start min-w-0">
+          <TodayTodos />
           <Routine />
           <Card>
             <CardHeader title="Faturamento x cachê" sub={monthLabel(ym)} />

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ArrowLeft, AtSign, CircleAlert, MessageCircle, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, AtSign, BellRing, CircleAlert, MessageCircle, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -9,7 +9,8 @@ import { Avatar, Badge, Button, Card, CardHeader, Empty, Field, Input, LevelBadg
 import { daysAgoLabel } from '../lib/planner'
 import { advise, averages, VERDICT_SHORT, VERDICT_TONE } from '../lib/advice'
 import { ContactModal } from './Network'
-import { brl, compact, igLink, num, pct, shortDate, todayISO, waLink } from '../lib/format'
+import { useTodoUI } from '../components/Todos'
+import { brl, compact, igLink, num, pct, shortDate, todayISO, waLink, addDays } from '../lib/format'
 import { dayProfit } from '../lib/metrics'
 import { useAllStats, useStore } from '../lib/store'
 import { CHECKLIST, STATUSES, type Influencer, type Level, type Post, type Status } from '../lib/types'
@@ -127,6 +128,7 @@ export default function Profile() {
   const nav = useNavigate()
   const [del, setDel] = useState(false)
   const [contact, setContact] = useState(false)
+  const showTodo = useTodoUI((st) => st.show)
   const contacts = useStore((st) => st.contacts)
   const myContacts = Object.values(contacts).filter((c) => c.influencerId === id).sort((a, b) => (a.date < b.date ? 1 : -1))
   const i = influencers[id]
@@ -167,6 +169,7 @@ export default function Profile() {
             {wa && <a href={wa} target="_blank" rel="noreferrer"><Button size="sm"><MessageCircle size={15} />WhatsApp</Button></a>}
             {ig && <a href={ig} target="_blank" rel="noreferrer"><Button size="sm"><AtSign size={15} />Instagram</Button></a>}
             <MessageMenu influencer={i} />
+            <Button size="sm" onClick={() => showTodo({ kind: 'retorno', influencerId: i.id, date: addDays(todayISO(), 1) })}><BellRing size={15} />Lembrar de chamar</Button>
             <Button size="sm" variant="primary" onClick={() => ui.open('round', i.id)}><Plus size={15} />Nova rodada</Button>
           </div>
         </div>

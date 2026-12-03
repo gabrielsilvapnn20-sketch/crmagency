@@ -34,6 +34,17 @@ export default function Notifier() {
         const tomorrow = posts.filter((x) => x.date === addDays(today, 1))
         if (tomorrow.length) show('Amanhã tem story', `Mande roteiro e exemplo para: ${tomorrow.map((x) => name(x.influencerId)).join(', ')}`, 'evening')
       }
+      const nowMin = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() })()
+      for (const td of Object.values(store.todos)) {
+        if (td.done || td.date !== today || !td.time) continue
+        const [h, m] = td.time.split(':').map(Number)
+        if (nowMin >= h * 60 + m - 15 && nowMin <= h * 60 + m + 60 && once('todo:' + td.id)) {
+          const who = td.influencerId ? name(td.influencerId) : ''
+          show(`${td.time} · ${td.kind === 'retorno' ? 'Chamar de novo' : 'Compromisso'}`, `${td.title}${who && !td.title.includes(who) ? ` (${who})` : ''}`, 'todo' + td.id)
+        }
+      }
+      const dueCalls = Object.values(store.todos).filter((td) => !td.done && td.kind === 'retorno' && !td.time && td.date <= today)
+      if (dueCalls.length && hhmm >= p.morning && once('calls')) show('Chamar de novo hoje', dueCalls.map((td) => td.influencerId ? name(td.influencerId) : td.title).join(', '), 'calls')
       for (const t of tasks) {
         if (!URGENT.has(t.kind)) continue
         const fresh = once('task:' + t.key)

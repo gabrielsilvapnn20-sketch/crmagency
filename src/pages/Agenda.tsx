@@ -11,6 +11,7 @@ import { neededPerDay, rankCandidates, weekStart, WEEKDAYS } from '../lib/planne
 import { useAllStats, useStore } from '../lib/store'
 import type { Post } from '../lib/types'
 import { briefingText } from './Content'
+import { useTodoUI } from '../components/Todos'
 
 function PlanWeek({ open, onClose, week }: { open: boolean; onClose: () => void; week: string }) {
   const { influencers, posts, movements, settings, campaigns, addPosts, notify } = useStore()
@@ -113,7 +114,9 @@ function PlanWeek({ open, onClose, week }: { open: boolean; onClose: () => void;
 }
 
 export default function Agenda() {
-  const { posts, influencers, campaigns, patchPost, notify } = useStore()
+  const { posts, influencers, campaigns, patchPost, notify, todos, patch } = useStore()
+  const showTodo = useTodoUI((s) => s.show)
+  const dayTodos = (d: string) => Object.values(todos).filter((t) => t.date === d).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'))
   const stats = useAllStats()
   const ui = useUI()
   const today = todayISO()
@@ -136,6 +139,7 @@ export default function Agenda() {
             <button className="px-2 text-[13.5px] font-medium min-w-[150px]" onClick={() => setWeek(weekStart(today))}>{shortDate(week)} – {shortDate(days[6])}</button>
             <button className="p-2 text-muted hover:text-fg" onClick={() => setWeek(addDays(week, 7))} aria-label="Próxima semana"><ChevronRight size={16} /></button>
           </div>
+          <Button onClick={() => showTodo({ date: today })}><Plus size={16} />Compromisso</Button>
           <Button variant="primary" onClick={() => setPlanning(true)} disabled={days[6] < today}><Wand2 size={16} />Montar semana</Button>
         </>}
       />
@@ -171,7 +175,12 @@ export default function Agenda() {
                     </div>
                   )
                 })}
-                {!dp.length && <div className="text-[12px] text-faint text-center py-4">{d < today ? 'Ninguém postou' : 'Dia livre'}</div>}
+                {!dp.length && !dayTodos(d).length && <div className="text-[12px] text-faint text-center py-4">{d < today ? 'Ninguém postou' : 'Dia livre'}</div>}
+                {dayTodos(d).map((t) => (
+                  <button key={t.id} onClick={() => patch('todos', t.id, { done: !t.done })} className={clsx('text-left rounded-lg border border-dashed border-line px-2 py-1.5 text-[12px] hover:border-brand/60', t.done && 'opacity-50 line-through')} title="Clique para marcar como feito">
+                    <span className="num font-semibold text-brand">{t.time || '•'}</span> {t.kind === 'retorno' && !/^chamar/i.test(t.title) ? 'Chamar: ' : ''}{t.title}
+                  </button>
+                ))}
               </div>
             </Card>
           )

@@ -4,14 +4,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useUI } from '../components/Layout'
 import { Avatar, Button, LevelBadge, PageHeader } from '../components/ui'
-import { brl, compact, daysBetween, todayISO } from '../lib/format'
+import { brl, compact, daysBetween, todayISO, shortDate } from '../lib/format'
 import { useAllStats, useStore } from '../lib/store'
 import { STATUSES, type Status } from '../lib/types'
 
 const accent: Record<Status, string> = { respondeu: 'bg-faint', negociando: 'bg-warn', onboarding: 'bg-brand', ativa: 'bg-money', pausada: 'bg-silver', bloqueada: 'bg-danger' }
 
 export default function Pipeline() {
-  const { influencers, patchInfluencer } = useStore()
+  const { influencers, patchInfluencer, todos } = useStore()
+  const nextCall = (id: string) => { const t = Object.values(todos).filter((x) => x.influencerId === id && x.kind === 'retorno' && !x.done).sort((a, b) => a.date.localeCompare(b.date))[0]; return t ? shortDate(t.date) : null }
   const stats = useAllStats()
   const ui = useUI()
   const [over, setOver] = useState<Status | null>(null)
@@ -57,7 +58,7 @@ export default function Pipeline() {
                       </div>
                       <div className="flex items-center justify-between mt-2 text-[12px] text-muted">
                         <span className="truncate">{[i.niche, i.followers ? compact(i.followers) : ''].filter(Boolean).join(' · ') || '—'}</span>
-                        <span className="num shrink-0">{s.invested ? <span className={s.profit >= 0 ? 'text-money' : 'text-danger'}>{brl(s.profit)}</span> : since != null ? `${since}d na etapa` : ''}</span>
+                        <span className="num shrink-0">{nextCall(i.id) ? <span className="text-warn">chamar {nextCall(i.id)}</span> : s.invested ? <span className={s.profit >= 0 ? 'text-money' : 'text-danger'}>{brl(s.profit)}</span> : since != null ? `${since}d na etapa` : ''}</span>
                       </div>
                     </Link>
                   )

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../components/Layout'
 import { Avatar, Badge, Button, Card, Empty, Input, LEVELS, LevelBadge, PageHeader, Segmented, Select, StatusBadge } from '../components/ui'
-import { brl, compact, daysBetween, pct, shortDate, todayISO } from '../lib/format'
+import { brl, compact, daysBetween, pct, shortDate, todayISO, addDays, uid } from '../lib/format'
 import type { InfluencerStats, Trend } from '../lib/metrics'
 import { advise, averages, VERDICT_SHORT, VERDICT_TONE } from '../lib/advice'
 import { useAllStats, useStore } from '../lib/store'
@@ -60,6 +60,7 @@ export default function Influencers() {
   const [level, setLevel] = useState<Level | 'all'>('all')
   const [q, setQ] = useState('')
   const [quick, setQuick] = useState('')
+  const [follow, setFollow] = useState('')
   const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: 'profit', dir: -1 })
   const today = todayISO()
   const all = Object.values(influencers)
@@ -79,7 +80,8 @@ export default function Influencers() {
     if (!h) return
     const handle = '@' + h.replace(/^@/, '')
     if (all.some((i) => i.handle.toLowerCase() === handle.toLowerCase())) { notify(`${handle} já está cadastrada`); return }
-    await upsertInfluencer({ handle })
+    const newId = await upsertInfluencer({ handle })
+    if (follow) await useStore.getState().put('todos', { id: uid(), kind: 'retorno', influencerId: newId, title: `Chamar ${handle} de novo`, date: addDays(todayISO(), Number(follow)), done: false, createdAt: todayISO() })
     setQuick('')
     notify(`${handle} adicionada em Respondeu`)
   }
@@ -95,8 +97,9 @@ export default function Influencers() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <Segmented value={tab} onChange={(v) => setParams(v === 'cadastros' ? { aba: 'cadastros' } : {})} options={[{ id: 'todas', label: 'Todas' }, { id: 'cadastros', label: <>Cadastros do formulário {applications.length > 0 && <span className="ml-1 rounded-full bg-brand px-1.5 text-[11px] text-white">{applications.length}</span>}</> }]} />
         {tab === 'todas' && (
-          <form onSubmit={addQuick} className="flex gap-2 w-full sm:w-auto">
+          <form onSubmit={addQuick} className="flex flex-wrap gap-2 w-full sm:w-auto">
             <Input value={quick} onChange={(e) => setQuick(e.target.value)} placeholder="Respondeu no Direct? Cole o @ e Enter" className="sm:w-80" />
+            <Select value={follow} onChange={(e) => setFollow(e.target.value)} className="w-auto" title="Lembrar de chamar de novo"><option value="">Sem lembrete</option><option value="1">Chamar amanhã</option><option value="2">Chamar em 2 dias</option><option value="4">Chamar em 4 dias</option></Select>
             <Button type="submit">Adicionar</Button>
           </form>
         )}

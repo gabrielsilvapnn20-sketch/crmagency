@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { Application, Campaign, CommunityPost, Contact, DirectRevenue, Idea, IgProfile, Influencer, Kit, Movement, Post, RoutineDay, Settings, SocialProof } from './types'
+import type { Application, Campaign, CommunityPost, Contact, DirectRevenue, Todo, Idea, IgProfile, Influencer, Kit, Movement, Post, RoutineDay, Settings, SocialProof } from './types'
 
 export type Collections = {
   influencers: Record<string, Influencer>
@@ -13,10 +13,11 @@ export type Collections = {
   proofs: Record<string, SocialProof>
   routine: Record<string, RoutineDay>
   direct: Record<string, DirectRevenue>
+  todos: Record<string, Todo>
 }
 export type Kind = keyof Collections
 export type Snapshot = Collections & { settings: Partial<Settings> | null }
-export const KINDS: Kind[] = ['influencers', 'posts', 'movements', 'contacts', 'profiles', 'campaigns', 'ideas', 'community', 'proofs', 'routine', 'direct']
+export const KINDS: Kind[] = ['influencers', 'posts', 'movements', 'contacts', 'profiles', 'campaigns', 'ideas', 'community', 'proofs', 'routine', 'direct', 'todos']
 export const emptyCollections = (): Collections => Object.fromEntries(KINDS.map((k) => [k, {}])) as unknown as Collections
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
