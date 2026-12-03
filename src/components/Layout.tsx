@@ -6,6 +6,7 @@ import { create } from 'zustand'
 import { cloud, supabase } from '../lib/backend'
 import { useStore } from '../lib/store'
 import { MovementModal, NewInfluencerModal, NewRoundModal } from './Forms'
+import Notifier from './Notifier'
 import { Button } from './ui'
 
 type UI = { modal: null | 'influencer' | 'round' | 'movement'; roundFor?: string; roundStart?: string; open: (m: UI['modal'], roundFor?: string, roundStart?: string) => void; close: () => void }
@@ -123,6 +124,7 @@ export default function Layout() {
       <NewInfluencerModal open={ui.modal === 'influencer'} onClose={ui.close} onCreated={(id) => nav('/parceiras/' + id)} />
       <NewRoundModal key={(ui.roundFor || 'any') + (ui.roundStart || '') + String(ui.modal)} open={ui.modal === 'round'} onClose={ui.close} influencerId={ui.roundFor} start={ui.roundStart} />
       <MovementModal open={ui.modal === 'movement'} onClose={ui.close} />
+      <Notifier />
 
       {toast && (
         <div className="rise fixed z-[60] left-1/2 -translate-x-1/2 bottom-24 lg:bottom-6 rounded-xl bg-fg text-bg px-4 py-2.5 text-sm font-medium shadow-xl">{toast}</div>

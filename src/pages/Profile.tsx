@@ -7,6 +7,7 @@ import { MessageMenu } from '../components/Copy'
 import { useUI } from '../components/Layout'
 import { Avatar, Badge, Button, Card, CardHeader, Empty, Field, Input, LevelBadge, Select, Textarea } from '../components/ui'
 import { daysAgoLabel } from '../lib/planner'
+import { advise, averages, VERDICT_SHORT, VERDICT_TONE } from '../lib/advice'
 import { ContactModal } from './Network'
 import { brl, compact, igLink, num, pct, shortDate, todayISO, waLink } from '../lib/format'
 import { dayProfit } from '../lib/metrics'
@@ -180,12 +181,21 @@ export default function Profile() {
         <Stat label="Teto de cachê" value={s.feeCeiling ? brl(s.feeCeiling) : '—'} sub={s.feeCeiling ? `p/ lucro mín. de ${settings.minRoi}%` : 'precisa de 1 dia lançado'} />
       </div>
 
-      {(s.trend === 'stop' || s.trend === 'down') && (
-        <div className="flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/5 p-4 mb-4 text-[14px]">
-          <CircleAlert size={18} className="text-danger shrink-0 mt-0.5" />
-          <p>{s.trend === 'stop' ? 'O último dia não pagou o cachê. Não renove agora: tente na próxima semana ou com valor menor.' : 'O faturamento caiu mais de 40% desde o primeiro dia desta rodada. Encerre a rodada e volte na próxima semana.'}</p>
-        </div>
-      )}
+      {(() => {
+        const adv = advise(i, s, averages(Object.values(stats)), settings)
+        return (
+          <Card className="p-5 mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[12.5px] text-muted">Vale recontratar?</div>
+                <div className="flex items-center gap-2 mt-1"><Badge tone={VERDICT_TONE[adv.verdict]}>{VERDICT_SHORT[adv.verdict]}</Badge><span className="font-semibold">{adv.title}</span></div>
+              </div>
+              {adv.fee != null && adv.verdict !== 'nao' && <div className="text-right"><div className="text-[12.5px] text-muted">Pagar até</div><div className="num text-lg font-semibold">{brl(adv.fee)}/dia</div></div>}
+            </div>
+            <ul className="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-1 text-[13.5px] text-muted">{adv.reasons.map((r) => <li key={r} className="flex gap-2"><span className="text-faint">•</span>{r}</li>)}</ul>
+          </Card>
+        )
+      })()}
 
       <Card className="mb-4">
         <CardHeader title="Rodadas" sub="Edite direto na tabela: faturamento, cadastros, quem depositou, entrega, link do story e pagamento" right={<Button size="sm" onClick={() => ui.open('round', i.id)}><Plus size={14} />Rodada</Button>} />

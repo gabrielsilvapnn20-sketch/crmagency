@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ArrowRight, BadgeCheck, Banknote, Camera, CircleStop, ClipboardList, Gift, Inbox, PenLine, PhoneOff, Plus, Repeat2, Send, Snowflake, Sparkles, TrendingUp } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Banknote, CalendarClock, Camera, Check, CircleStop, ClipboardList, Gift, Inbox, PenLine, PhoneOff, Plus, Repeat2, Send, Snowflake, Sparkles, TrendingUp } from 'lucide-react'
 import Routine from '../components/Routine'
 import { Link, useNavigate } from 'react-router-dom'
 import { Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -12,6 +12,7 @@ import { useAllStats, useStore } from '../lib/store'
 import { STATUSES } from '../lib/types'
 
 const ICON: Record<TaskKind, { icon: typeof Send; tone: string }> = {
+  tomorrow: { icon: CalendarClock, tone: 'text-brand bg-brand/10' },
   briefing: { icon: Send, tone: 'text-brand bg-brand/10' },
   proof: { icon: Camera, tone: 'text-warn bg-warn/10' },
   pay: { icon: Banknote, tone: 'text-money bg-money/10' },
@@ -38,7 +39,7 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string; sub?: 
 
 export default function Dashboard() {
   const store = useStore()
-  const { influencers, posts, movements, settings, applications, patchPost, patchInfluencer } = store
+  const { influencers, posts, movements, settings, applications, patchPost, patchInfluencer, routine, put } = store
   const stats = useAllStats()
   const ui = useUI()
   const nav = useNavigate()
@@ -60,7 +61,9 @@ export default function Dashboard() {
   const invest = remaining / (roas || 2.5)
   const avgRate = (() => { const r = inf.map((i) => i.dailyRate || 0).filter(Boolean); return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 100 })()
   const daysLeft = daysInMonth - dayN + 1
-  const tasks = buildTasks(inf, ps, stats, settings, applications.length)
+  const dayDoc = routine[today] || { id: today, done: {} }
+  const dismiss = (key: string) => put('routine', { ...dayDoc, done: { ...dayDoc.done, ['task:' + key]: true } })
+  const tasks = buildTasks(inf, ps, stats, settings, applications.length).filter((t) => !dayDoc.done['task:' + t.key])
 
   const chart = Array.from({ length: daysInMonth }, (_, k) => {
     const d = `${ym}-${String(k + 1).padStart(2, '0')}`
@@ -73,6 +76,7 @@ export default function Dashboard() {
   const act = (t: Task) => {
     const i = t.influencerId ? influencers[t.influencerId] : undefined
     switch (t.kind) {
+      case 'tomorrow': return <><Button size="sm" onClick={() => copy('vespera', i)}>Copiar aviso</Button><Button size="sm" variant="primary" onClick={() => dismiss(t.key)}><Check size={14} />Enviei</Button></>
       case 'briefing': return <><Button size="sm" onClick={() => copy('dia', i)}>Copiar lembrete</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { proof: true })}>Recebi o link</Button></>
       case 'proof': return <><Button size="sm" onClick={() => copy('cobrar_link', i)}>Cobrar</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { proof: true })}>Recebi</Button></>
       case 'pay': return <><Button size="sm" onClick={() => copy('pago', i)}>Copiar aviso</Button><Button size="sm" variant="primary" onClick={() => patchPost(t.postId!, { paidPct: 100 })}>Paguei</Button></>

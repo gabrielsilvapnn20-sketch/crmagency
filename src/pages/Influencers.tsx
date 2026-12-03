@@ -6,6 +6,7 @@ import { useUI } from '../components/Layout'
 import { Avatar, Badge, Button, Card, Empty, Input, LEVELS, LevelBadge, PageHeader, Segmented, Select, StatusBadge } from '../components/ui'
 import { brl, compact, daysBetween, pct, shortDate, todayISO } from '../lib/format'
 import type { InfluencerStats, Trend } from '../lib/metrics'
+import { advise, averages, VERDICT_SHORT, VERDICT_TONE } from '../lib/advice'
 import { useAllStats, useStore } from '../lib/store'
 import { STATUSES, type Influencer, type Level, type Status } from '../lib/types'
 
@@ -49,8 +50,9 @@ function Applications() {
 }
 
 export default function Influencers() {
-  const { influencers, applications, upsertInfluencer, notify } = useStore()
+  const { influencers, applications, upsertInfluencer, notify, settings } = useStore()
   const stats = useAllStats()
+  const avgs = averages(Object.values(stats))
   const ui = useUI()
   const [params, setParams] = useSearchParams()
   const tab = params.get('aba') === 'cadastros' ? 'cadastros' : 'todas'
@@ -134,7 +136,7 @@ export default function Influencers() {
                       ))}
                       <th className="font-medium px-4 py-2.5 text-left">Etapa</th>
                       <th className="font-medium px-4 py-2.5 text-left">Nível</th>
-                      <th className="font-medium px-4 py-2.5 text-left">Sinal</th>
+                      <th className="font-medium px-4 py-2.5 text-left">Recontratar?</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line border-t border-line">
@@ -154,7 +156,7 @@ export default function Influencers() {
                           <td className="px-4 text-right whitespace-nowrap text-muted">{s.lastPost ? (s.lastPost > today ? `${shortDate(s.lastPost)} · agendado` : `${shortDate(s.lastPost)} · ${daysBetween(today, s.lastPost)}d`) : '—'}</td>
                           <td className="px-4"><StatusBadge status={i.status} /></td>
                           <td className="px-4"><LevelBadge level={s.level} /></td>
-                          <td className="px-4"><TrendTag t={s.trend} /></td>
+                          <td className="px-4">{(() => { const a = advise(i, s, avgs, settings); return <span title={a.title + ' · ' + a.reasons.join(' · ')}><Badge tone={VERDICT_TONE[a.verdict]}>{VERDICT_SHORT[a.verdict]}</Badge></span> })()}</td>
                         </tr>
                       )
                     })}

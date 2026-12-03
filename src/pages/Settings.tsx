@@ -6,6 +6,7 @@ import { cloud } from '../lib/backend'
 import { num, todayISO } from '../lib/format'
 import { useStore } from '../lib/store'
 import { FOLDERS, TEMPLATES } from '../lib/templates'
+import { askPermission, chime, getPrefs, setPrefs, show, supported } from '../lib/notify'
 import type { Settings } from '../lib/types'
 
 function NumbersForm() {
@@ -32,6 +33,27 @@ function NumbersForm() {
       <Field label="Descanso entre rodadas (dias)" hint="Para não cansar o público dela"><Input inputMode="numeric" value={f.restDays} onChange={set('restDays')} /></Field>
       <div className="flex items-end justify-end"><Button type="submit" variant="primary">Salvar</Button></div>
     </form>
+  )
+}
+
+function NotifyCard() {
+  const [p, setP] = useState(getPrefs())
+  const [perm, setPerm] = useState(supported() ? Notification.permission : 'unsupported')
+  const enable = async () => { const r = await askPermission(); setPerm(r); setP(setPrefs({ enabled: true })); chime() }
+  return (
+    <div className="grid gap-4 px-5 pb-5">
+      <div className="flex flex-wrap items-center gap-2">
+        {p.enabled ? <Button onClick={() => setP(setPrefs({ enabled: false }))}>Desativar</Button> : <Button variant="primary" onClick={enable}>Ativar notificações neste aparelho</Button>}
+        <Button onClick={() => show('Teste de notificação', 'Assim você vai ser avisado do que fazer com as parceiras.', 'teste')}>Testar som e aviso</Button>
+        <span className="text-[12.5px] text-muted">{perm === 'granted' ? 'Notificações do navegador permitidas' : perm === 'denied' ? 'O navegador bloqueou: libere no cadeado ao lado do endereço' : perm === 'unsupported' ? 'Este navegador não mostra notificações, só toca o som' : 'Clique em Ativar e depois em Permitir'}</span>
+      </div>
+      <div className="grid sm:grid-cols-3 gap-4">
+        <Field label="Resumo do dia"><Input type="time" value={p.morning} onChange={(e) => setP(setPrefs({ morning: e.target.value }))} /></Field>
+        <Field label="Aviso da véspera" hint="Quem posta amanhã"><Input type="time" value={p.evening} onChange={(e) => setP(setPrefs({ evening: e.target.value }))} /></Field>
+        <label className="flex items-center gap-2 text-[14px] mt-6"><input type="checkbox" checked={p.sound} onChange={(e) => setP(setPrefs({ sound: e.target.checked }))} className="size-4 accent-[rgb(var(--brand))]" />Tocar som</label>
+      </div>
+      <p className="text-[12.5px] text-muted">Os avisos chegam enquanto o sistema estiver aberto numa aba (pode ficar minimizado). Também avisa na hora quando chega cadastro novo, alguém manda o link para pagar ou o retorno de uma parceira cai.</p>
+    </div>
   )
 }
 
@@ -113,6 +135,7 @@ export default function SettingsPage() {
     <div className="rise grid gap-4">
       <PageHeader title="Ajustes" />
       <Card><CardHeader title="Números da operação" sub="Usados em todos os cálculos de lucro, meta e teto de cachê" /><NumbersForm /></Card>
+      <Card><CardHeader title="Notificações" sub="Resumo do dia, aviso da véspera e pendências urgentes, com som" /><NotifyCard /></Card>
       <Card><CardHeader title="Kit da Parceira" sub="A página que você manda na chegada: como funciona, como postar, exemplos, cadastro e termo. Tudo em um link." /><KitEditor /></Card>
       <Card><CardHeader title="Modelos de mensagem" sub="Escreva do seu jeito. Os campos entre chaves são preenchidos com os dados da parceira." /><Templates /></Card>
       <div className="grid gap-4 md:grid-cols-2">
