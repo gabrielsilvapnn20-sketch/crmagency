@@ -80,9 +80,10 @@ export function influencerStats(i: Influencer, allPosts: Post[], movements: Move
   let levelReason = 'Ainda sem resultado lançado'
   if (i.status === 'bloqueada') { level = 'bloqueada'; levelReason = 'Marcada como bloqueada' }
   else if (profitableWeeks >= 3 && roi != null && roi >= 0.5) { level = 'ouro'; levelReason = `Lucro em ${profitableWeeks} semanas e ROI de ${Math.round(roi * 100)}%` }
-  else if (logged.length && profit > 0) { level = 'prata'; levelReason = profitableWeeks < 3 ? `Dá lucro · faltam ${3 - profitableWeeks} semana(s) lucrativa(s) para Ouro` : 'Dá lucro · ROI abaixo de 50% para Ouro' }
+  else if (logged.length >= 2 && roi != null && roi >= s.minRoi / 100) { level = 'prata'; levelReason = `ROI de ${Math.round(roi * 100)}% em ${logged.length} dias · ${profitableWeeks < 3 ? `faltam ${3 - profitableWeeks} semana(s) com lucro para Ouro` : 'ROI abaixo de 50% para Ouro'}` }
   else if (logged.length >= 2 && profit < 0) { level = 'risco'; levelReason = 'Investimento ainda não se pagou' }
-  else if (logged.length) levelReason = 'Primeiro resultado ainda no prejuízo'
+  else if (logged.length === 1) levelReason = profit > 0 ? `1 dia com lucro de R$ ${Math.round(profit)}: teste mais 1 dia para confirmar` : 'Primeiro dia no prejuízo: veja cadastros e depositantes antes de decidir'
+  else if (logged.length >= 2) levelReason = `Dá lucro pequeno (ROI ${Math.round((roi ?? 0) * 100)}%), abaixo do mínimo de ${s.minRoi}% para Prata`
 
   const evals = posts.filter((p) => p.delivery)
   const missed = evals.filter((p) => p.delivery === 'missed').length
@@ -178,7 +179,7 @@ export function buildTasks(influencers: Influencer[], posts: Post[], statsById: 
     }
     const rank = { nova: 0, risco: 0, bloqueada: 0, prata: 1, ouro: 2 }
     if (!i.manualLevel && rank[st.level] > rank[i.announcedLevel || 'nova'])
-      t.push({ key: 'u' + i.id, kind: 'levelup', influencerId: i.id, title: `${i.handle} virou ${st.level === 'ouro' ? 'Ouro' : 'Prata'}`, detail: st.level === 'ouro' ? 'Ofereça o pagamento adiantado' : 'Ofereça a agenda fixa', weight: 65 })
+      t.push({ key: 'u' + i.id, kind: 'levelup', influencerId: i.id, title: st.level === 'ouro' ? `${i.handle} pronta para pagamento adiantado` : `${i.handle} pronta para agenda fixa`, detail: `${st.levelReason}. Mande a mensagem e clique em Já mandei`, weight: 65 })
   })
   influencers.forEach((i) => {
     if (!i.referredBy || i.referralPaid) return

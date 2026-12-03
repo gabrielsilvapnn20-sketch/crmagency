@@ -87,7 +87,7 @@ export default function Dashboard() {
       case 'onboarding': return <Button size="sm" onClick={() => nav('/parceiras/' + t.influencerId)}>Abrir</Button>
       case 'levelup': {
         const lvl = stats[t.influencerId!].level
-        return <><Button size="sm" onClick={() => copy(lvl === 'ouro' ? 'adiantado' : 'fixa', i)}>{lvl === 'ouro' ? 'Copiar: pagamento adiantado' : 'Copiar: agenda fixa'}</Button><Button size="sm" variant="primary" onClick={() => patchInfluencer(t.influencerId!, { announcedLevel: lvl })}>Avisei</Button></>
+        return <><Button size="sm" onClick={() => copy(lvl === 'ouro' ? 'adiantado' : 'fixa', i)}>Copiar mensagem</Button><Button size="sm" variant="primary" onClick={() => patchInfluencer(t.influencerId!, { announcedLevel: lvl })}>Já mandei</Button></>
       }
       case 'application': return <Button size="sm" variant="primary" onClick={() => nav('/parceiras?aba=cadastros')}>Revisar</Button>
       case 'referral': return <Button size="sm" variant="primary" onClick={() => nav('/rede')}>Ver indicação</Button>
