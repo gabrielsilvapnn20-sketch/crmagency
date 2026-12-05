@@ -132,15 +132,15 @@ export default function Agenda() {
   return (
     <div className="rise">
       <PageHeader
-        title="Agenda"
-        sub={`${inWeek.length} dias de story · ${brl(fees)} em cachês${rev ? ` · ${brl(rev)} faturados` : ''}`}
+        title="Agenda da semana"
+        sub={`Quem posta em cada dia e seus compromissos. Para organizar o dia de hoje, use Meu dia. ${inWeek.length} dias de story · ${brl(fees)} em cachês${rev ? ` · ${brl(rev)} faturados` : ''}`}
         actions={<>
           <div className="flex items-center rounded-lg border border-line bg-surface">
             <button className="p-2 text-muted hover:text-fg" onClick={() => setWeek(addDays(week, -7))} aria-label="Semana anterior"><ChevronLeft size={16} /></button>
             <button className="px-2 text-[13.5px] font-medium min-w-[150px]" onClick={() => setWeek(weekStart(today))}>{shortDate(week)} – {shortDate(days[6])}</button>
             <button className="p-2 text-muted hover:text-fg" onClick={() => setWeek(addDays(week, 7))} aria-label="Próxima semana"><ChevronRight size={16} /></button>
           </div>
-          <Button onClick={() => usePlanner.getState().show()}><Wand2 size={16} />Organizar meu dia</Button>
+          <Link to="/meu-dia"><Button><Wand2 size={16} />Meu dia</Button></Link>
           <Button onClick={() => showTodo({ date: today })}><Plus size={16} />Compromisso</Button>
           <Button variant="primary" onClick={() => setPlanning(true)} disabled={days[6] < today}><Wand2 size={16} />Montar semana</Button>
         </>}
@@ -165,13 +165,12 @@ export default function Agenda() {
                     <div key={p.id} className="rounded-lg border border-line bg-bg/50 p-2">
                       <Link to={'/parceiras/' + i.id} className="flex items-center gap-2 min-w-0"><Avatar name={i.handle} size={20} /><span className="text-[13px] font-medium truncate">{i.handle}</span></Link>
                       <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-                        <LevelBadge level={stats[i.id].level} />
                         {c && <button onClick={async () => notify((await copyText(briefingText(c, i.link))) ? 'Roteiro copiado' : 'Não foi possível copiar')} className="inline-flex items-center gap-1 text-[11.5px] text-muted hover:text-brand truncate max-w-full" title="Copiar roteiro"><Copy size={11} />{c.title}</button>}
                       </div>
                       {d <= today && (
-                        <div className="flex gap-1 mt-1.5">
-                          <button onClick={() => patchPost(p.id, { proof: !p.proof })} className={clsx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px]', p.proof ? 'bg-money/10 text-money' : 'bg-warn/10 text-warn')}><Camera size={12} />{p.proof ? 'Link ok' : 'Sem link'}</button>
-                          <button onClick={() => patchPost(p.id, { paidPct: 100 })} className={clsx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px]', p.paidPct === 100 ? 'bg-money/10 text-money' : 'bg-raised text-muted')}><Banknote size={12} />{p.paidPct}%</button>
+                        <div className="flex flex-wrap gap-1 mt-1.5">
+                          <button onClick={() => patchPost(p.id, { proof: !p.proof })} className={clsx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px]', p.proof ? 'bg-money/10 text-money' : 'bg-warn/10 text-warn')}><Camera size={12} />{p.proof ? 'Postou' : 'Não postou'}</button>
+                          <button onClick={() => patchPost(p.id, { paidPct: 100 })} className={clsx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11.5px]', p.paidPct === 100 ? 'bg-money/10 text-money' : 'bg-raised text-muted')}><Banknote size={12} />Pago {p.paidPct}%</button>
                         </div>
                       )}
                     </div>

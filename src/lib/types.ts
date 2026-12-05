@@ -103,7 +103,7 @@ export type Idea = { id: string; text: string; createdAt: string; done: boolean 
 export type CommunityPost = { id: string; date: string; type: 'campanha' | 'prova' | 'ranking' | 'parabens' | 'aviso'; text: string; done: boolean }
 export type SocialProof = { id: string; influencerId?: string; date: string; image?: string; caption: string; approved: boolean; used: boolean }
 export type Priority = 'alta' | 'media' | 'baixa'
-export type Todo = { id: string; date: string; time?: string; title: string; kind: 'tarefa' | 'retorno'; influencerId?: string; note?: string; done: boolean; createdAt: string; priority?: Priority; duration?: number; fixed?: boolean }
+export type Todo = { id: string; date: string; time?: string; title: string; kind: 'tarefa' | 'retorno'; influencerId?: string; note?: string; done: boolean; createdAt: string; priority?: Priority; duration?: number; fixed?: boolean; sysKey?: string }
 export type DirectRevenue = { id: string; date: string; amount: number; signups?: number; description?: string }
 export type RoutineDay = { id: string; done: Record<string, boolean> }
 

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { AtSign, CalendarDays, Cloud, HardDrive, KanbanSquare, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Network, Plus, Settings, Sparkles, Sun, Users, Wallet, X } from 'lucide-react'
+import { AtSign, CalendarDays, ListChecks, Cloud, HardDrive, KanbanSquare, LayoutDashboard, LogOut, Megaphone, Menu, Moon, Network, Plus, Settings, Sparkles, Sun, Users, Wallet, X } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { create } from 'zustand'
@@ -16,6 +16,7 @@ export const useUI = create<UI>((set) => ({ modal: null, open: (modal, roundFor,
 
 const GROUPS = [
   { label: 'Operação', items: [
+    { to: '/meu-dia', label: 'Meu dia', icon: ListChecks },
     { to: '/', label: 'Início', icon: LayoutDashboard, end: true },
     { to: '/agenda', label: 'Agenda', icon: CalendarDays },
     { to: '/rodadas', label: 'Rodadas', icon: Megaphone },
@@ -35,7 +36,7 @@ const GROUPS = [
   ] },
 ]
 const NAV = GROUPS.flatMap((g) => g.items)
-const MOBILE = ['/', '/agenda', '/parceiras', '/rodadas']
+const MOBILE = ['/meu-dia', '/', '/parceiras', '/rodadas']
 
 function ThemeToggle() {
   const [dark, setDark] = useState(document.documentElement.classList.contains('dark'))

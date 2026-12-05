@@ -15,6 +15,7 @@ import SettingsPage from './pages/Settings'
 import Signup from './pages/Signup'
 import Cola from './pages/Cola'
 import Agenda from './pages/Agenda'
+import MyDay from './pages/MyDay'
 import Content from './pages/Content'
 import Network from './pages/Network'
 import Prospecting from './pages/Prospecting'
@@ -48,6 +49,7 @@ function Private() {
         <Route path="parceiras/:id" element={<Profile />} />
         <Route path="funil" element={<Pipeline />} />
         <Route path="agenda" element={<Agenda />} />
+        <Route path="meu-dia" element={<MyDay />} />
         <Route path="rede" element={<Network />} />
         <Route path="conteudo" element={<Content />} />
         <Route path="prospeccao" element={<Prospecting />} />

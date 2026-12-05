@@ -83,7 +83,7 @@ export function TodayTodos() {
   const upcoming = Object.values(todos).filter((t) => !t.done && t.date > today).length
   return (
     <Card>
-      <CardHeader title="Seus compromissos" sub={list.length ? `${list.filter((t) => !t.done).length} pendente(s) hoje${upcoming ? ` · ${upcoming} nos próximos dias` : ''}` : upcoming ? `${upcoming} nos próximos dias` : 'Gravações, reuniões e quem chamar de novo'} right={<div className="flex gap-1.5"><Button size="sm" variant="primary" onClick={() => usePlanner.getState().show()}><Wand2 size={14} />Organizar dia</Button><Button size="sm" onClick={() => show()}><Plus size={14} />Novo</Button></div>} />
+      <CardHeader title="Seus compromissos" sub={list.length ? `${list.filter((t) => !t.done).length} pendente(s) hoje${upcoming ? ` · ${upcoming} nos próximos dias` : ''}` : upcoming ? `${upcoming} nos próximos dias` : 'Gravações, reuniões e quem chamar de novo'} right={<div className="flex gap-1.5"><Link to="/meu-dia"><Button size="sm" variant="primary"><Wand2 size={14} />Organizar dia</Button></Link><Button size="sm" onClick={() => show()}><Plus size={14} />Novo</Button></div>} />
       {list.length ? <ul className="divide-y divide-line border-t border-line">{list.map((t) => <TodoItem key={t.id} t={t} showDate={t.date !== today} />)}</ul>
         : <div className="px-5 pb-5 text-[13.5px] text-muted flex items-center gap-2"><Clock size={15} />Nada marcado para hoje.</div>}
     </Card>
