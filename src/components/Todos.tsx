@@ -1,5 +1,6 @@
 import clsx from 'clsx'
-import { AtSign, BellRing, Check, Clock, Plus, Trash2 } from 'lucide-react'
+import { AtSign, BellRing, Check, Clock, Plus, Trash2, Wand2 } from 'lucide-react'
+import { PRIORITY_DOT, usePlanner } from './DayPlanner'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { create } from 'zustand'
@@ -59,7 +60,7 @@ export function TodoItem({ t, showDate }: { t: Todo; showDate?: boolean }) {
       <button onClick={async () => { await patch('todos', t.id, { done: !t.done }); if (!t.done && t.kind === 'retorno' && i) await logContact(i.id, t.title, 'respondeu') }} className={clsx('grid place-items-center size-5 rounded-md border shrink-0', t.done ? 'bg-money border-money text-white' : 'border-line hover:border-brand')} aria-label="Feito">{t.done && <Check size={13} strokeWidth={3} />}</button>
       <span className={clsx('w-[52px] shrink-0 text-[12.5px] num', late ? 'text-danger font-medium' : 'text-muted')}>{showDate ? shortDate(t.date) : t.time || 'hoje'}</span>
       <div className="min-w-[170px] flex-1">
-        <div className={clsx('text-[14px]', t.done && 'line-through text-muted')}>{t.kind === 'retorno' && <BellRing size={13} className="inline mr-1.5 -mt-0.5 text-warn" />}{t.title}</div>
+        <div className={clsx('text-[14px]', t.done && 'line-through text-muted')}>{t.priority && !t.done && <span className={clsx('inline-block size-2 rounded-full mr-2 -mt-0.5 align-middle', PRIORITY_DOT[t.priority])} title={`Prioridade ${t.priority}`} />}{t.kind === 'retorno' && <BellRing size={13} className="inline mr-1.5 -mt-0.5 text-warn" />}{t.title}</div>
         <div className="text-[12px] text-muted truncate">{i && <Link to={'/parceiras/' + i.id} className="hover:underline">{i.handle}</Link>}{i && t.note ? ' · ' : ''}{t.note}{showDate && t.time ? ` · ${t.time}` : ''}</div>
       </div>
       <div className="ml-auto flex items-center gap-1">
@@ -82,7 +83,7 @@ export function TodayTodos() {
   const upcoming = Object.values(todos).filter((t) => !t.done && t.date > today).length
   return (
     <Card>
-      <CardHeader title="Seus compromissos" sub={list.length ? `${list.filter((t) => !t.done).length} pendente(s) hoje${upcoming ? ` · ${upcoming} nos próximos dias` : ''}` : upcoming ? `${upcoming} nos próximos dias` : 'Gravações, reuniões e quem chamar de novo'} right={<Button size="sm" onClick={() => show()}><Plus size={14} />Novo</Button>} />
+      <CardHeader title="Seus compromissos" sub={list.length ? `${list.filter((t) => !t.done).length} pendente(s) hoje${upcoming ? ` · ${upcoming} nos próximos dias` : ''}` : upcoming ? `${upcoming} nos próximos dias` : 'Gravações, reuniões e quem chamar de novo'} right={<div className="flex gap-1.5"><Button size="sm" variant="primary" onClick={() => usePlanner.getState().show()}><Wand2 size={14} />Organizar dia</Button><Button size="sm" onClick={() => show()}><Plus size={14} />Novo</Button></div>} />
       {list.length ? <ul className="divide-y divide-line border-t border-line">{list.map((t) => <TodoItem key={t.id} t={t} showDate={t.date !== today} />)}</ul>
         : <div className="px-5 pb-5 text-[13.5px] text-muted flex items-center gap-2"><Clock size={15} />Nada marcado para hoje.</div>}
     </Card>

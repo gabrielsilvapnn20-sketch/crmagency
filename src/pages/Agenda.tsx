@@ -12,6 +12,7 @@ import { useAllStats, useStore } from '../lib/store'
 import type { Post } from '../lib/types'
 import { briefingText } from './Content'
 import { useTodoUI } from '../components/Todos'
+import { usePlanner } from '../components/DayPlanner'
 
 function PlanWeek({ open, onClose, week }: { open: boolean; onClose: () => void; week: string }) {
   const { influencers, posts, movements, settings, campaigns, addPosts, notify } = useStore()
@@ -139,6 +140,7 @@ export default function Agenda() {
             <button className="px-2 text-[13.5px] font-medium min-w-[150px]" onClick={() => setWeek(weekStart(today))}>{shortDate(week)} – {shortDate(days[6])}</button>
             <button className="p-2 text-muted hover:text-fg" onClick={() => setWeek(addDays(week, 7))} aria-label="Próxima semana"><ChevronRight size={16} /></button>
           </div>
+          <Button onClick={() => usePlanner.getState().show()}><Wand2 size={16} />Organizar meu dia</Button>
           <Button onClick={() => showTodo({ date: today })}><Plus size={16} />Compromisso</Button>
           <Button variant="primary" onClick={() => setPlanning(true)} disabled={days[6] < today}><Wand2 size={16} />Montar semana</Button>
         </>}
