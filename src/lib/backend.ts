@@ -22,7 +22,13 @@ export const emptyCollections = (): Collections => Object.fromEntries(KINDS.map(
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
+function makeClient(): SupabaseClient | null {
+  const u = url?.trim(), k = key?.trim()
+  try { if (localStorage.getItem('cp-force-local') === '1') return null } catch { /* */ }
+  if (!u || !k || !/^https:\/\/.+/.test(u)) return null
+  try { return createClient(u, k) } catch (e) { console.error('Supabase mal configurado, usando modo local', e); return null }
+}
+export const supabase: SupabaseClient | null = makeClient()
 export const cloud = !!supabase
 
 const LS = 'cp-data-v2'

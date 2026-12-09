@@ -151,6 +151,7 @@ export default function SettingsPage() {
           <div className="px-5 pb-5 flex flex-wrap gap-2">
             <Button onClick={download}><Download size={15} />Baixar backup</Button>
             <Button onClick={() => file.current?.click()}><Upload size={15} />Restaurar backup</Button>
+            {(() => { try { return localStorage.getItem('cp-force-local') === '1' } catch { return false } })() && <Button onClick={() => { try { localStorage.removeItem('cp-force-local') } catch { /* */ } location.reload() }}>Voltar a usar a nuvem</Button>}
             <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { await importData(await f.text()); notify('Backup restaurado') } catch { notify('Arquivo inválido') } e.target.value = '' }} />
           </div>
         </Card>

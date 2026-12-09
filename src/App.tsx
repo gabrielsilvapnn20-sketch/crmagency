@@ -40,7 +40,18 @@ function Private() {
   if (supabase && session === undefined) return <Loader />
   if (supabase && !session) return <Login />
   if (!ready) return <Loader />
-  if (error) return <Loader text={`Erro ao carregar os dados: ${error}`} />
+  if (error) return (
+    <div className="h-full grid place-items-center p-6 text-center">
+      <div className="max-w-md">
+        <p className="font-semibold">Não consegui falar com o banco de dados na nuvem</p>
+        <p className="text-sm text-muted mt-2">{error}. Se o projeto do Supabase foi pausado, entre no supabase.com e clique em Restore. Enquanto isso, dá para usar só neste navegador.</p>
+        <div className="flex justify-center gap-2 mt-4">
+          <button onClick={() => location.reload()} className="rounded-lg border border-line px-3 h-9 text-sm">Tentar de novo</button>
+          <button onClick={() => { try { localStorage.setItem('cp-force-local', '1') } catch { /* */ } location.reload() }} className="rounded-lg bg-brand text-white px-3 h-9 text-sm">Usar só neste navegador</button>
+        </div>
+      </div>
+    </div>
+  )
   return (
     <Routes>
       <Route element={<Layout />}>

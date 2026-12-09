@@ -27,6 +27,7 @@ export default function Login() {
           {msg && <p className="text-[13px] text-warn">{msg}</p>}
           <Button type="submit" variant="primary" disabled={busy}>{mode === 'in' ? 'Entrar' : 'Criar conta'}</Button>
           <button type="button" onClick={() => setMode(mode === 'in' ? 'up' : 'in')} className="text-[13px] text-muted hover:text-fg">{mode === 'in' ? 'Primeiro acesso? Criar conta' : 'Já tenho conta'}</button>
+          <button type="button" onClick={() => { try { localStorage.setItem('cp-force-local', '1') } catch { /* */ } location.reload() }} className="text-[12.5px] text-faint hover:text-fg">Nuvem fora do ar? Usar só neste navegador</button>
         </form>
       </div>
     </div>
