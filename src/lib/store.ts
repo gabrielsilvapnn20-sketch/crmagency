@@ -208,10 +208,22 @@ export const useStore = create<State>((set, get) => {
         if (found) campMap[c.id] = found.id
         else { const id = uid(); campMap[c.id] = id; await put('campaigns', { ...c, id }) }
       }
+      // Importar o mesmo arquivo de novo não duplica: a rodada igual (parceira, data, valor, período) é atualizada
+      const used = new Set<string>()
       for (const p of Object.values(d.posts || {}) as Post[]) {
         const influencerId = idMap[p.influencerId] || p.influencerId
         if (!get().influencers[influencerId]) continue
-        await put('posts', { ...p, id: uid(), influencerId, campaignId: p.campaignId ? campMap[p.campaignId] || p.campaignId : undefined }); np++
+        const campaignId = p.campaignId ? campMap[p.campaignId] || p.campaignId : undefined
+        const same = Object.values(get().posts).find((x) => !used.has(x.id) && x.influencerId === influencerId && x.date === p.date && x.amount === p.amount && (x.period || 'dia') === (p.period || 'dia'))
+        if (same) {
+          used.add(same.id)
+          const upd: Partial<Post> = {}
+          for (const [k, v] of Object.entries(p)) if (k !== 'id' && k !== 'influencerId' && k !== 'campaignId' && v != null) (upd as Record<string, unknown>)[k] = v
+          await put('posts', { ...same, ...upd, campaignId: same.campaignId || campaignId })
+        } else {
+          const id = uid(); used.add(id)
+          await put('posts', { ...p, id, influencerId, campaignId }); np++
+        }
       }
       for (const m of Object.values(d.movements || {}) as Movement[]) {
         await put('movements', { ...m, id: uid(), influencerId: m.influencerId ? idMap[m.influencerId] || m.influencerId : undefined }); nm++
