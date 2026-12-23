@@ -217,6 +217,16 @@ export const useStore = create<State>((set, get) => {
         await put('movements', { ...m, id: uid(), influencerId: m.influencerId ? idMap[m.influencerId] || m.influencerId : undefined }); nm++
       }
       for (const x of Object.values(d.direct || {}) as Collections['direct'][string][]) await put('direct', { ...x, id: uid() })
+      // Atualizações: completa o resultado da rodada mais recente de uma parceira (ex.: depósitos que chegaram depois)
+      for (const u of (d.postUpdates || []) as { handle: string; period?: string; campaign?: string; set: Partial<Post> }[]) {
+        const inf = Object.values(get().influencers).find((i) => key(i.handle) === key(u.handle) || key(i.name) === key(u.handle))
+        if (!inf) continue
+        const camp = u.campaign ? Object.values(get().campaigns).find((c) => c.title.toLowerCase() === u.campaign!.toLowerCase())?.id : undefined
+        const target = Object.values(get().posts)
+          .filter((p) => p.influencerId === inf.id && (!u.period || (p.period || 'dia') === u.period) && (!u.campaign || p.campaignId === camp))
+          .sort((x, y) => (x.date < y.date ? 1 : -1))[0]
+        if (target) { await put('posts', { ...target, ...u.set, proof: true }); np++ }
+      }
       return { influencers: ni, posts: np, movements: nm }
     },
 
