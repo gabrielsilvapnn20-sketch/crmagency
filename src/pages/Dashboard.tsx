@@ -8,7 +8,7 @@ import { useTemplate } from '../components/Copy'
 import { useUI } from '../components/Layout'
 import { Avatar, Badge, Button, Card, CardHeader, Empty, LevelBadge, Progress } from '../components/ui'
 import { brl, monthLabel, todayISO } from '../lib/format'
-import { buildTasks, cashBalance, monthSummary, overallRoas, pending, type Task, type TaskKind } from '../lib/metrics'
+import { buildTasks, cashBalance, monthSummary, overallRoas, pending, type Task, type TaskKind, postCost } from '../lib/metrics'
 import { useAllStats, useStore } from '../lib/store'
 import { STATUSES } from '../lib/types'
 
@@ -69,7 +69,7 @@ export default function Dashboard() {
   const chart = Array.from({ length: daysInMonth }, (_, k) => {
     const d = `${ym}-${String(k + 1).padStart(2, '0')}`
     const dp = ps.filter((p) => p.date === d)
-    return { d: k + 1, fat: dp.reduce((t, p) => t + (p.revenue || 0), 0), cache: dp.reduce((t, p) => t + p.amount, 0) }
+    return { d: k + 1, fat: dp.reduce((t, p) => t + (p.revenue || 0), 0), cache: dp.reduce((t, p) => t + postCost(p), 0) }
   })
   const ranking = inf.map((i) => ({ i, s: stats[i.id] })).filter((x) => x.s.invested > 0).sort((a, b) => b.s.profit - a.s.profit).slice(0, 6)
   const hour = new Date().getHours()

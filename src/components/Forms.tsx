@@ -53,18 +53,20 @@ export function NewRoundModal({ open, onClose, influencerId, start: startDay }: 
   const [days, setDays] = useState(startDay ? '1' : '2')
   const [rate, setRate] = useState('')
   const [paidSel, setPaid] = useState<'0' | '50' | '100' | ''>('')
+  const [period, setPeriod] = useState<'dia' | 'semana'>('dia')
+  const [commission, setCommission] = useState('')
   const id = influencerId || sel
   const i = influencers[id]
   const st = id ? stats[id] : undefined
   const value = rate ? num(rate) : i?.dailyRate || 0
-  const n = Math.max(1, Math.min(7, num(days) || 1))
+  const n = Math.max(1, Math.min(period === 'semana' ? 8 : 7, num(days) || 1))
   const over = st?.feeCeiling != null && value > st.feeCeiling
   const paid = paidSel || (st?.level === 'ouro' ? '100' : '50')
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!i || !value) return
-    await addPosts(Array.from({ length: n }, (_, k) => ({ influencerId: id, date: addDays(start, k), amount: value, paidPct: Number(paid) as 0 | 50 | 100, revenue: null, signups: null, proof: false, campaignId: camp || undefined })))
+    await addPosts(Array.from({ length: n }, (_, k) => ({ influencerId: id, date: addDays(start, period === 'semana' ? k * 7 : k), amount: value, paidPct: Number(paid) as 0 | 50 | 100, revenue: null, signups: null, proof: false, campaignId: camp || undefined, period, commissionPct: commission ? num(commission) : undefined })))
     await patchInfluencer(id, { dailyRate: i.dailyRate || value, ...(i.status !== 'ativa' ? { status: 'ativa' as Status } : {}) })
     notify(`Rodada criada: ${n} dia(s) de ${i.handle}`)
     setRate('')
@@ -82,8 +84,10 @@ export function NewRoundModal({ open, onClose, influencerId, start: startDay }: 
           </Field>
         )}
         <Field label="Primeiro dia"><Input type="date" value={start} onChange={(e) => setStart(e.target.value)} required /></Field>
-        <Field label="Quantidade de dias"><Input type="number" min={1} max={7} value={days} onChange={(e) => setDays(e.target.value)} /></Field>
-        <Field label="Valor por dia (R$)"><Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder={i?.dailyRate ? String(i.dailyRate) : '100'} /></Field>
+        <Field label="Cobrança"><Select value={period} onChange={(e) => { setPeriod(e.target.value as 'dia' | 'semana'); setDays('1') }}><option value="dia">Por dia (diária)</option><option value="semana">Por semana (semanal)</option></Select></Field>
+        <Field label="Comissão sobre depósitos (%)" hint="Deixe vazio se não tiver"><Input inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} placeholder="ex.: 20" /></Field>
+        <Field label={period === 'semana' ? 'Quantas semanas' : 'Quantidade de dias'}><Input type="number" min={1} max={period === 'semana' ? 8 : 7} value={days} onChange={(e) => setDays(e.target.value)} /></Field>
+        <Field label={period === 'semana' ? 'Valor da semana (R$)' : 'Valor por dia (R$)'}><Input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder={i?.dailyRate ? String(i.dailyRate) : '100'} /></Field>
         <Field label="Já pago">
           <Select value={paid} onChange={(e) => setPaid(e.target.value as '0' | '50' | '100')}>
             <option value="50">50% (sinal)</option><option value="0">Nada</option><option value="100">100% (Ouro)</option>

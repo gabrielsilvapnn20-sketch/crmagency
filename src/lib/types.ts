@@ -56,6 +56,8 @@ export type Post = {
   depositors?: number | null
   proof: boolean
   campaignId?: string
+  commissionPct?: number
+  period?: 'dia' | 'semana'
   delivery?: 'ok' | 'late' | 'missed'
   spoke?: boolean
 }

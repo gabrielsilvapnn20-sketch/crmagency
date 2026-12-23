@@ -1,3 +1,4 @@
+import { postCost } from '../lib/metrics'
 import clsx from 'clsx'
 import { Check, Copy, ImagePlus, Lightbulb, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -68,7 +69,7 @@ function Scripts() {
           {list.map((c) => {
             const ps = Object.values(posts).filter((p) => p.campaignId === c.id)
             const logged = ps.filter((p) => p.revenue != null)
-            const cost = logged.reduce((t, p) => t + p.amount, 0)
+            const cost = logged.reduce((t, p) => t + postCost(p), 0)
             const rev = logged.reduce((t, p) => t + (p.revenue || 0), 0)
             return (
               <Card key={c.id} className="p-5">

@@ -60,6 +60,7 @@ type State = Collections & {
   dismissApplication: (id: string) => Promise<void>
   exportData: () => string
   importData: (json: string) => Promise<void>
+  mergeData: (json: string) => Promise<{ influencers: number; posts: number; movements: number }>
 }
 
 export const useStore = create<State>((set, get) => {
@@ -180,6 +181,43 @@ export const useStore = create<State>((set, get) => {
     exportData: () => {
       const s = get()
       return JSON.stringify({ version: 3, exportedAt: new Date().toISOString(), ...Object.fromEntries(KINDS.map((k) => [k, s[k]])), settings: s.settings }, null, 1)
+    },
+
+    mergeData: async (json) => {
+      const d = JSON.parse(json)
+      if (!d || typeof d !== 'object') throw new Error('Arquivo inválido')
+      const key = (x?: string) => (x || '').toLowerCase().replace(/^@/, '').replace(/[^a-z0-9]/g, '')
+      const idMap: Record<string, string> = {}
+      let ni = 0, np = 0, nm = 0
+      for (const inc of Object.values(d.influencers || {}) as Influencer[]) {
+        const found = Object.values(get().influencers).find((i) => key(i.handle) === key(inc.handle) || (!!inc.name && !!i.name && key(i.name) === key(inc.name)))
+        if (found) {
+          idMap[inc.id] = found.id
+          const fill: Partial<Influencer> = {}
+          for (const [k, v] of Object.entries(inc)) if (k !== 'id' && v != null && (found as Record<string, unknown>)[k] == null) (fill as Record<string, unknown>)[k] = v
+          if (inc.status && found.status !== 'bloqueada') fill.status = inc.status
+          await put('influencers', { ...found, ...fill })
+        } else {
+          const id = uid(); idMap[inc.id] = id; ni++
+          await put('influencers', { ...inc, id })
+        }
+      }
+      const campMap: Record<string, string> = {}
+      for (const c of Object.values(d.campaigns || {}) as Collections['campaigns'][string][]) {
+        const found = Object.values(get().campaigns).find((x) => x.title.toLowerCase() === c.title.toLowerCase())
+        if (found) campMap[c.id] = found.id
+        else { const id = uid(); campMap[c.id] = id; await put('campaigns', { ...c, id }) }
+      }
+      for (const p of Object.values(d.posts || {}) as Post[]) {
+        const influencerId = idMap[p.influencerId] || p.influencerId
+        if (!get().influencers[influencerId]) continue
+        await put('posts', { ...p, id: uid(), influencerId, campaignId: p.campaignId ? campMap[p.campaignId] || p.campaignId : undefined }); np++
+      }
+      for (const m of Object.values(d.movements || {}) as Movement[]) {
+        await put('movements', { ...m, id: uid(), influencerId: m.influencerId ? idMap[m.influencerId] || m.influencerId : undefined }); nm++
+      }
+      for (const x of Object.values(d.direct || {}) as Collections['direct'][string][]) await put('direct', { ...x, id: uid() })
+      return { influencers: ni, posts: np, movements: nm }
     },
 
     importData: async (json) => {

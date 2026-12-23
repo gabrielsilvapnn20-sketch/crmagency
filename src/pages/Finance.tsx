@@ -6,7 +6,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { useUI } from '../components/Layout'
 import { Avatar, Button, Card, CardHeader, Empty, Field, Input, PageHeader } from '../components/ui'
 import { brl, monthLabel, num, shortDate, todayISO, uid } from '../lib/format'
-import { cashBalance, monthSummary, pending } from '../lib/metrics'
+import { cashBalance, monthSummary, pending, postCost } from '../lib/metrics'
 import { useAllStats, useStore } from '../lib/store'
 
 function Line({ label, value, strong, sub, neg }: { label: string; value: number; strong?: boolean; sub?: boolean; neg?: boolean }) {
@@ -73,7 +73,7 @@ export default function Finance() {
   const ranking = Object.values(influencers).map((i) => ({ i, s: stats[i.id] })).filter((x) => x.s.invested > 0).sort((a, b) => b.s.profit - a.s.profit)
   const maxAbs = Math.max(1, ...ranking.map((x) => Math.abs(x.s.profit)))
   const list = mv.filter((x) => x.date.startsWith(ym)).sort((a, b) => (a.date < b.date ? 1 : -1))
-  const cashDrop = ps.filter((p) => p.date.startsWith(ym)).reduce((t, p) => t + (p.amount * p.paidPct) / 100, 0)
+  const cashDrop = ps.filter((p) => p.date.startsWith(ym)).reduce((t, p) => t + (postCost(p) * p.paidPct) / 100, 0)
 
   return (
     <div className="rise">

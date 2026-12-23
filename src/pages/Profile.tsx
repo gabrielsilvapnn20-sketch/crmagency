@@ -11,7 +11,7 @@ import { advise, averages, VERDICT_SHORT, VERDICT_TONE } from '../lib/advice'
 import { ContactModal } from './Network'
 import { useTodoUI } from '../components/Todos'
 import { brl, compact, igLink, num, pct, shortDate, todayISO, waLink, addDays } from '../lib/format'
-import { dayProfit } from '../lib/metrics'
+import { dayProfit, postCost } from '../lib/metrics'
 import { useAllStats, useStore } from '../lib/store'
 import { CHECKLIST, STATUSES, type Influencer, type Level, type Post, type Status } from '../lib/types'
 import { TrendTag } from './Influencers'
@@ -44,9 +44,10 @@ export function PostRow({ p, showName }: { p: Post; showName?: boolean }) {
   )
   return (
     <tr className="hover:bg-raised/50">
-      <td className="px-4 py-2 whitespace-nowrap"><span className={clsx('font-medium', p.date === today && 'text-brand')}>{p.date === today ? 'Hoje' : shortDate(p.date)}</span></td>
+      <td className="px-4 py-2 whitespace-nowrap"><label className={clsx('relative font-medium cursor-pointer hover:underline', p.date === today && 'text-brand')} title="Mudar a data">{p.date === today ? 'Hoje' : shortDate(p.date)}<input type="date" value={p.date} onChange={(e) => e.target.value && patchPost(p.id, { date: e.target.value })} className="absolute inset-0 opacity-0 cursor-pointer" /></label>{p.period === 'semana' && <span className="ml-1.5 text-[11px] text-brand">semana</span>}</td>
       {showName && <td className="px-3"><Link to={'/parceiras/' + p.influencerId} className="font-medium hover:underline whitespace-nowrap">{influencers[p.influencerId]?.handle || '—'}</Link></td>}
       <td className="px-3">{numField('amount')}</td>
+      <td className="px-3"><Input key={'c' + p.id + String(p.commissionPct ?? '')} defaultValue={p.commissionPct ?? ''} inputMode="decimal" placeholder="0" className="h-8 w-16 text-right num" onBlur={(e) => { const v = e.target.value.trim(); const n = v ? num(v) : undefined; if (n !== p.commissionPct) patchPost(p.id, { commissionPct: n }) }} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></td>
       <td className="px-3">
         <Select value={p.paidPct} onChange={(e) => patchPost(p.id, { paidPct: Number(e.target.value) as 0 | 50 | 100 })} className="h-8 w-[92px] !px-2 !pr-6 text-[13px]">
           <option value={0}>0%</option><option value={50}>50%</option><option value={100}>100%</option>
@@ -79,7 +80,7 @@ export function PostsTable({ posts, showName, empty }: { posts: Post[]; showName
         <thead>
           <tr className="text-[12px] text-muted text-left">
             <th className="font-medium px-4 py-2">Dia</th>{showName && <th className="font-medium px-3">Parceira</th>}
-            <th className="font-medium px-3">Cachê</th><th className="font-medium px-3">Pago</th><th className="font-medium px-3">Faturamento</th><th className="font-medium px-3">Cadastros</th><th className="font-medium px-3">Depositaram</th><th className="font-medium px-3">Entrega</th><th className="font-medium px-3 text-center">Link</th><th className="font-medium px-3 text-right">Lucro</th><th />
+            <th className="font-medium px-3">Cachê</th><th className="font-medium px-3">Comissão %</th><th className="font-medium px-3">Pago</th><th className="font-medium px-3">Faturamento</th><th className="font-medium px-3">Cadastros</th><th className="font-medium px-3">Depositaram</th><th className="font-medium px-3">Entrega</th><th className="font-medium px-3 text-center">Link</th><th className="font-medium px-3 text-right">Lucro</th><th />
           </tr>
         </thead>
         <tbody className="divide-y divide-line border-t border-line">{posts.map((p) => <PostRow key={p.id} p={p} showName={showName} />)}</tbody>
@@ -136,7 +137,7 @@ export default function Profile() {
   const s = stats[id]
   const m = settings.margin / 100
   const posts = [...s.posts].reverse()
-  const chart = s.posts.map((p) => ({ d: shortDate(p.date), fat: p.revenue ?? 0, cache: p.amount, lucro: dayProfit(p, m) }))
+  const chart = s.posts.map((p) => ({ d: shortDate(p.date), fat: p.revenue ?? 0, cache: postCost(p), lucro: dayProfit(p, m) }))
   const wa = waLink(i.whatsapp)
   const ig = igLink(i.handle)
   const done = CHECKLIST.filter((c) => i.checklist?.[c.id]).length

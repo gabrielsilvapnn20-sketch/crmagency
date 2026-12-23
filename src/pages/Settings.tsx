@@ -121,8 +121,9 @@ function Templates() {
 }
 
 export default function SettingsPage() {
-  const { exportData, importData, notify } = useStore()
+  const { exportData, importData, mergeData, notify } = useStore()
   const file = useRef<HTMLInputElement>(null)
+  const mergeFile = useRef<HTMLInputElement>(null)
   const formUrl = `${location.origin}/kit`
   const download = () => {
     const a = document.createElement('a')
@@ -151,6 +152,8 @@ export default function SettingsPage() {
           <div className="px-5 pb-5 flex flex-wrap gap-2">
             <Button onClick={download}><Download size={15} />Baixar backup</Button>
             <Button onClick={() => file.current?.click()}><Upload size={15} />Restaurar backup</Button>
+            <Button onClick={() => mergeFile.current?.click()}><Upload size={15} />Importar lançamentos (somar)</Button>
+            <input ref={mergeFile} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { const r = await mergeData(await f.text()); notify(`Importado: ${r.influencers} parceira(s) nova(s), ${r.posts} rodada(s), ${r.movements} lançamento(s)`) } catch { notify('Arquivo inválido') } e.target.value = '' }} />
             {(() => { try { return localStorage.getItem('cp-force-local') === '1' } catch { return false } })() && <Button onClick={() => { try { localStorage.removeItem('cp-force-local') } catch { /* */ } location.reload() }}>Voltar a usar a nuvem</Button>}
             <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; try { await importData(await f.text()); notify('Backup restaurado') } catch { notify('Arquivo inválido') } e.target.value = '' }} />
           </div>
