@@ -52,6 +52,41 @@ function DirectCard({ ym }: { ym: string }) {
   )
 }
 
+function PaymentsCard({ ym }: { ym: string }) {
+  const { posts, influencers, patchPost } = useStore()
+  const list = Object.values(posts).filter((p) => p.date.startsWith(ym)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+  const paid = list.reduce((t, p) => t + (postCost(p) * p.paidPct) / 100, 0)
+  const due = list.reduce((t, p) => t + (postCost(p) * (100 - p.paidPct)) / 100, 0)
+  return (
+    <Card className="mt-4">
+      <CardHeader title="Pagamentos às parceiras" sub="Tudo o que você pagou ou ainda deve no mês, vindo das rodadas" right={<div className="text-right"><div className="num text-lg font-semibold">{brl(paid)}</div><div className="text-[12px] text-muted">pago · falta {brl(due)}</div></div>} />
+      {list.length ? (
+        <div className="overflow-x-auto border-t border-line">
+          <table className="w-full text-[14px]">
+            <thead><tr className="text-[12px] text-muted text-left"><th className="font-medium px-5 py-2">Data</th><th className="font-medium px-3">Parceira</th><th className="font-medium px-3 text-right">Valor combinado</th><th className="font-medium px-3 text-right">Pago</th><th className="font-medium px-3 text-right">Falta</th><th /></tr></thead>
+            <tbody className="divide-y divide-line">
+              {list.map((p) => {
+                const total = postCost(p)
+                const i = influencers[p.influencerId]
+                return (
+                  <tr key={p.id}>
+                    <td className="px-5 py-2 whitespace-nowrap text-muted">{shortDate(p.date)}{p.period === 'semana' ? ' · semana' : ''}</td>
+                    <td className="px-3"><Link to={'/parceiras/' + p.influencerId} className="font-medium hover:underline">{i?.handle || '—'}</Link>{p.commissionPct ? <span className="text-[12px] text-muted"> · {brl(p.amount)} + {p.commissionPct}%</span> : null}</td>
+                    <td className="px-3 text-right num">{brl(total)}</td>
+                    <td className="px-3 text-right num text-money">{brl((total * p.paidPct) / 100)}</td>
+                    <td className={clsx('px-3 text-right num', p.paidPct < 100 ? 'text-warn' : 'text-faint')}>{p.paidPct < 100 ? brl((total * (100 - p.paidPct)) / 100) : '—'}</td>
+                    <td className="px-3 text-right">{p.paidPct < 100 && <Button size="sm" onClick={() => patchPost(p.id, { paidPct: 100 })}>Paguei</Button>}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : <Empty title="Nenhum pagamento neste mês" />}
+    </Card>
+  )
+}
+
 export default function Finance() {
   const { posts, movements, settings, influencers, deleteMovement } = useStore()
   const stats = useAllStats()
@@ -120,6 +155,7 @@ export default function Finance() {
       </div>
 
       <DirectCard ym={ym} />
+      <PaymentsCard ym={ym} />
 
       <div className="grid gap-4 mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>

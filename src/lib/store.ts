@@ -208,6 +208,18 @@ export const useStore = create<State>((set, get) => {
         if (found) campMap[c.id] = found.id
         else { const id = uid(); campMap[c.id] = id; await put('campaigns', { ...c, id }) }
       }
+      // replaceFor: para essas parceiras, as rodadas do arquivo são a lista completa e substituem as que existem
+      const handleKey = (h: string) => Object.values(get().influencers).find((i) => key(i.handle) === key(h) || key(i.name) === key(h))?.id
+      for (const h of (d.replaceFor || []) as string[]) {
+        const id = handleKey(h)
+        if (!id) continue
+        for (const p of Object.values(get().posts).filter((x) => x.influencerId === id)) await del('posts', p.id)
+      }
+      // influencerUpdates: sobrescreve campos da parceira (ex.: totais do painel)
+      for (const u of (d.influencerUpdates || []) as { handle: string; set: Partial<Influencer> }[]) {
+        const id = handleKey(u.handle)
+        if (id) await put('influencers', { ...get().influencers[id], ...u.set, id })
+      }
       // Importar o mesmo arquivo de novo não duplica: a rodada igual (parceira, data, valor, período) é atualizada
       const used = new Set<string>()
       for (const p of Object.values(d.posts || {}) as Post[]) {
