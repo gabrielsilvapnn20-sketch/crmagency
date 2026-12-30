@@ -80,6 +80,7 @@ export type Settings = {
   minRoi: number
   idleDays: number
   referralBonus: number
+  panelDeposits?: number
   myName?: string
   managerName?: string
   coldDays: number

@@ -52,6 +52,53 @@ function DirectCard({ ym }: { ym: string }) {
   )
 }
 
+function ReconcileCard() {
+  const { posts, influencers, direct, settings, saveSettings } = useStore()
+  const [val, setVal] = useState(settings.panelDeposits ? String(settings.panelDeposits) : '')
+  const rows = Object.values(influencers).map((i) => {
+    const inRounds = Object.values(posts).filter((p) => p.influencerId === i.id).reduce((t, p) => t + (p.revenue || 0), 0)
+    const counted = Math.max(inRounds, i.linkRevenueTotal || 0)
+    return { i, inRounds, onlyLink: counted - inRounds, counted }
+  }).filter((r) => r.counted > 0).sort((a, b) => b.counted - a.counted)
+  const rounds = rows.reduce((t, r) => t + r.inRounds, 0)
+  const onlyLink = rows.reduce((t, r) => t + r.onlyLink, 0)
+  const own = Object.values(direct).reduce((t, d) => t + d.amount, 0)
+  const crm = rounds + onlyLink + own
+  const panel = settings.panelDeposits || 0
+  const diff = panel - crm
+  return (
+    <Card className="mt-4">
+      <CardHeader title="Conferência com o painel" sub="Compare o total de depósitos da rede no painel com tudo o que está no CRM (todos os meses)" />
+      <div className="grid gap-4 px-5 pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <div className="grid gap-2 content-start">
+          <div className="flex items-end gap-2">
+            <Field label="Total de depósitos no painel (R$)" className="flex-1"><Input inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder="ex.: 19394" /></Field>
+            <Button onClick={() => saveSettings({ panelDeposits: num(val) || undefined })}>Conferir</Button>
+          </div>
+          <Line label="Lançado nas rodadas" value={rounds} />
+          <Line label="Só no total do link (sem rodada)" value={onlyLink} />
+          <Line label="Seu link próprio" value={own} />
+          <Line label="Total no CRM" value={crm} strong />
+          {panel > 0 && <>
+            <Line label="Total no painel" value={panel} />
+            <div className={clsx('rounded-xl border p-3 text-[14px] mt-1', Math.abs(diff) < 1 ? 'border-money/40 bg-money/5' : 'border-warn/40 bg-warn/5')}>
+              {Math.abs(diff) < 1 ? 'Bateu: o CRM tem tudo o que está no painel.' : diff > 0 ? <>Faltam <b className="num">{brl(diff)}</b> no CRM ({Math.round((diff / panel) * 100)}% do painel). Normalmente são parceiras sem lançamento ou depósitos que chegaram depois.</> : <>O CRM tem <b className="num">{brl(-diff)}</b> a mais que o painel. Confira lançamentos repetidos ou de outro jogo.</>}
+            </div>
+          </>}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13.5px]">
+            <thead><tr className="text-[12px] text-muted text-left"><th className="font-medium py-2">Parceira</th><th className="font-medium text-right">Nas rodadas</th><th className="font-medium text-right">Só no link</th><th className="font-medium text-right">Conta no CRM</th></tr></thead>
+            <tbody className="divide-y divide-line">{rows.map((r) => (
+              <tr key={r.i.id}><td className="py-1.5"><Link to={'/parceiras/' + r.i.id} className="hover:underline">{r.i.handle}</Link></td><td className="text-right num">{brl(r.inRounds)}</td><td className="text-right num text-muted">{r.onlyLink ? brl(r.onlyLink) : '—'}</td><td className="text-right num font-medium">{brl(r.counted)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 function PaymentsCard({ ym }: { ym: string }) {
   const { posts, influencers, patchPost } = useStore()
   const list = Object.values(posts).filter((p) => p.date.startsWith(ym)).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
@@ -156,6 +203,7 @@ export default function Finance() {
 
       <DirectCard ym={ym} />
       <PaymentsCard ym={ym} />
+      <ReconcileCard />
 
       <div className="grid gap-4 mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <Card>
