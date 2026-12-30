@@ -215,6 +215,11 @@ export const useStore = create<State>((set, get) => {
         if (!id) continue
         for (const p of Object.values(get().posts).filter((x) => x.influencerId === id)) await del('posts', p.id)
       }
+      // removeInfluencers: contas repetidas (ex.: segunda conta da mesma pessoa)
+      for (const h of (d.removeInfluencers || []) as string[]) {
+        const id = handleKey(h)
+        if (id) await get().deleteInfluencer(id)
+      }
       // influencerUpdates: sobrescreve campos da parceira (ex.: totais do painel)
       for (const u of (d.influencerUpdates || []) as { handle: string; set: Partial<Influencer> }[]) {
         const id = handleKey(u.handle)
